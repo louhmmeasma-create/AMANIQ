@@ -23,7 +23,7 @@ Ouvrir l'URL affichée par Vite (généralement http://localhost:3000).
 
 ## Fonctionnalités de la borne
 - Sélection de la zone et identification d'un ouvrier
-- Contrôle EPI simulé par zone, résultat et points
+- Contrôle EPI simulé par zone (résultat aléatoire ou forcé, photo assortie), résultat et points
 - Signalement de risques avec catégorie et gravité
 - Formation flash déclenchée après 3 non-conformités, QCM et score
 - Tableau de bord HSE, traitement et réouverture des signalements
@@ -33,6 +33,14 @@ Ouvrir l'URL affichée par Vite (généralement http://localhost:3000).
 Le module `/camera/index.html` charge le modèle ONNX local depuis `public/camera/vendor/ai/`.
 Il nécessite un navigateur compatible et l'autorisation caméra. `getUserMedia` et la géolocalisation sont généralement disponibles sur `localhost` ou un site HTTPS.
 La caméra IA est un module de calibration indépendant : elle détecte le casque / l'absence de casque. Elle ne remplace pas encore le contrôle simulé de la borne et ne vérifie pas automatiquement tous les EPI.
+
+## Photos de démonstration
+`public/assets/sim-pass-1.jpg`, `sim-pass-2.jpg`, `sim-fail-1.jpg` et `sim-fail-2.jpg` viennent d'Unsplash, sous licence Unsplash (usage libre, attribution non obligatoire).
+Les photos « pass » montrent un ouvrier avec casque et gilet, les photos « fail » une personne sans équipement.
+- https://unsplash.com/photos/2nFyTJ8TqUo
+- https://unsplash.com/photos/9kYa--GkBPs
+- https://unsplash.com/photos/ogmenj2NGho
+- https://unsplash.com/photos/YnCgSPej-ac
 
 ## Données
 Le prototype utilise des données fictives stockées dans le navigateur. Il n'y a pas de backend partagé entre plusieurs appareils ni de notification réelle vers un service HSE.

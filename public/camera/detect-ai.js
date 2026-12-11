@@ -128,3 +128,6 @@ const AI = (() => {
 
   return { load, detect, NAMES, get ready(){ return !!session; } };
 })();
+
+/* Un script classique ne met pas un `const` sur window : la borne lit window.AI. */
+window.AI = AI;

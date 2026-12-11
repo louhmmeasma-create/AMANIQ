@@ -26,19 +26,33 @@ export const Route = createFileRoute("/kiosk")({
 function Index() {
   useEffect(() => {
     // Load the kiosk behavior after its markup is mounted; clean up on route exit.
+    // i18n.js must load first: app.js reads window.SafeI18n for dates and labels.
     const w = window as unknown as { __safeCleanup?: () => void };
     let disposed = false;
-    const s = document.createElement("script");
-    s.src = "/safe/app.js";
-    s.async = false;
-    s.onload = () => {
-      if (disposed) w.__safeCleanup?.();
-    };
-    document.body.appendChild(s);
+    const scripts: HTMLScriptElement[] = [];
+
+    const load = (src: string) =>
+      new Promise<void>((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = false;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error(`Failed to load ${src}`));
+        document.body.appendChild(s);
+        scripts.push(s);
+      });
+
+    load("/safe/i18n.js")
+      .then(() => load("/safe/app.js"))
+      .then(() => {
+        if (disposed) w.__safeCleanup?.();
+      })
+      .catch((error) => console.error(error));
+
     return () => {
       disposed = true;
       w.__safeCleanup?.();
-      s.remove();
+      scripts.forEach((s) => s.remove());
     };
   }, []);
   return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: kioskMarkup }} />;

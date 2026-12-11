@@ -436,7 +436,7 @@ export function AmaniqProvider({ children }: { children: ReactNode }) {
         zone: input.zone,
         severity: input.severity,
         description: input.description,
-        photoDataUrl: input.photoDataUrl,
+        ...(input.photoDataUrl ? { photoDataUrl: input.photoDataUrl } : {}),
         at: nowHm(),
         status: "open",
         byWorkerId: state.activeWorkerId,

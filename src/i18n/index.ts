@@ -45,8 +45,8 @@ if (!i18n.isInitialized) {
   });
 }
 
-applyDocumentLanguage(initialLng);
-
+// Applied by the root component after hydration: setting dir before hydration
+// makes the client markup differ from the server markup.
 export function setAppLanguage(lang: AppLanguage) {
   if (typeof window !== "undefined") {
     try {

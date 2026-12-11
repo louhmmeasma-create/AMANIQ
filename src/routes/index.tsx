@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useState } from "react";
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import logoAsset from "@/assets/logo-sotherma-safe.png.asset.json";
 import { AmaniqHero } from "@/components/amaniq/AmaniqHero";
 import { BottleIntro } from "@/components/amaniq/BottleIntro";
 import { SolutionShowcase } from "@/components/amaniq/SolutionShowcase";
@@ -36,7 +35,7 @@ function Landing() {
         style={{ pointerEvents: introComplete || reducedMotion ? "auto" : "none" }}
       >
       <header className="absolute inset-x-0 top-0 z-20 mx-auto flex max-w-7xl items-center justify-between px-6 py-5 md:px-12">
-        <a href="#accueil" aria-label="AMANIQ, accueil" className="flex items-center gap-2.5"><img src={logoAsset.url} alt="" className="h-10 w-9 object-contain" /><span className="font-display text-xl font-bold">AMANIQ</span></a>
+        <a href="#accueil" aria-label="AMANIQ, accueil" className="flex items-center gap-2.5"><img src="/assets/amaniq-logo.png" alt="" className="h-10 w-9 object-contain" /><span className="font-display text-xl font-bold">AMANIQ</span></a>
         <Button asChild className="header-demo h-10 px-4 text-xs"><a href="/kiosk">Voir la démo <ArrowRight /></a></Button>
       </header>
       <AmaniqHero />

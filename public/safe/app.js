@@ -224,14 +224,62 @@ const REFLEXE_QUIZZES = [
   }
 ];
 
+/* rappels du jour : une phrase par jour, choisie selon la zone */
+const DAILY_TIPS = [
+  { theme:'Réflexe EPI', zones:null,
+    text:'Casque, gilet, chaussures : trois secondes de contrôle avant de franchir la porte de zone.',
+    why:'Un EPI oublié se voit au contrôle. Un EPI mal fixé ne se voit pas : vérifiez la jugulaire et le scratch du gilet avant d’entrer.' },
+  { theme:'Signaler', zones:null,
+    text:'Un risque signalé vaut mieux qu’un accident évité par chance.',
+    why:'Signaler n’est pas dénoncer. Le signalement ferme la boucle : la zone est corrigée et le responsable HSE suit l’action.' },
+  { theme:'Sol mouillé', zones:['emb'],
+    text:'Une flaque près de la remplisseuse ne se voit pas sous les bacs. Signalez-la avant la prochaine équipe.',
+    why:'La chute sur sol mouillé est la première cause d’accident dans l’atelier. Un signalement de 30 secondes évite des semaines d’arrêt.' },
+  { theme:'Machine', zones:['emb'],
+    text:'Un convoyeur à l’arrêt peut redémarrer à distance. Ne l’enjambez jamais, même pour deux secondes.',
+    why:'La ligne repart depuis la salle de commande, sans voir la zone. Le passage se fait par la porte prévue, jamais par-dessus le tapis.' },
+  { theme:'Bruit', zones:['emb'],
+    text:'Le bruit de la ligne fatigue sans faire mal. Mettez les bouchons avant d’entrer, pas après.',
+    why:'Une exposition forte et courte suffit à abîmer l’audition. Les protections auditives se mettent à la porte de la zone.' },
+  { theme:'Chariot', zones:['exp'],
+    text:'Regardez les yeux du conducteur de chariot. S’il ne vous regarde pas, il ne vous voit pas.',
+    why:'Le chariot s’arrête en quelques mètres seulement. Le contact visuel vaut mieux qu’un coup de klaxon.' },
+  { theme:'Chute d’objets', zones:['exp'],
+    text:'Rien ne se pose au-dessus d’un passage : la palette qui a l’air stable est souvent celle qui tombe.',
+    why:'Les charges se rangent au sol ou dans les racks, jamais contre un mur ou sur un transpalette en attente.' },
+  { theme:'Visibilité', zones:['exp'],
+    text:'Un gilet sale ne renvoie plus la lumière. Échangez-le au magasin dès qu’il est taché.',
+    why:'Le gilet réfléchissant rend visible à 100 m. Une fois taché ou déchiré, il ne renvoie plus la lumière des phares.' },
+  { theme:'Froid', zones:['fro'],
+    text:'Pas plus de 20 minutes d’affilée en chambre négative. Sortez, réchauffez vos mains, puis revenez.',
+    why:'Le corps perd de la chaleur plus vite qu’il n’en produit. Les mains engourdies lâchent les charges sans prévenir.' },
+  { theme:'Sol gelé', zones:['fro'],
+    text:'Au froid, les semelles durcissent et glissent. Pas courts, mains libres, appuis à plat.',
+    why:'La glissade est la première cause de chute en chambre froide. On marche en petits pas et on garde une main libre pour l’appui.' },
+  { theme:'Gants', zones:['fro'],
+    text:'Un gant humide colle au métal froid. Changez-le avant de toucher les chariots.',
+    why:'L’humidité dans le gant accélère le froid et provoque des gelures. Une paire de rechange est disponible au sas.' },
+  { theme:'Consignation', zones:['mnt'],
+    text:'Avant d’ouvrir une armoire : couper, consigner, vérifier l’absence de tension.',
+    why:'Une machine peut être réalimentée par un autre poste. Le cadenas personnel est la seule preuve que personne ne la remettra sous tension.' },
+  { theme:'Projections', zones:['mnt'],
+    text:'Les lunettes se portent avant de nettoyer, pas après la première projection.',
+    why:'Les éclats vont vite et ne préviennent pas. Les lunettes de zone se portent par-dessus les lunettes de vue.' },
+  { theme:'Câble', zones:['mnt'],
+    text:'Un câble dénudé se signale même s’il fonctionne encore.',
+    why:'Un câble abîmé chauffe puis lâche. Le signalement est immédiat, la réparation attend le service maintenance.' }
+];
+
 /* ===================== état ===================== */
 const KEY = 'sotherma-safe-v1';
 
 function seed(){
   return {
     zone:'emb',
-    cam:'ok',
+    cam:'rand',
+    tips:{},
     worker:null,
+    aware:true,
     streak:0,
     stats:{ checks:41, conform:36 },
     zoneConf:{ emb:88, exp:94, fro:76, mnt:82 },
@@ -290,19 +338,126 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const currentZone = () => ZONES.find(z => z.id === state.zone) || ZONES[0];
 const zoneName = id => (ZONES.find(z => z.id === id) || {}).name || '—';
 const conformRate = () => state.stats.checks ? Math.round(state.stats.conform / state.stats.checks * 100) : 0;
-const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+const uiLocale = () => (window.SafeI18n ? window.SafeI18n.locale() : 'fr-FR');
+const nowTime = () => new Date().toLocaleTimeString(uiLocale(), { hour:'2-digit', minute:'2-digit' });
 
 function esc(s){
   return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 }
 
-function toast(msg){
-  const el = $('#toast');
-  if(!el) return;
-  el.textContent = msg;
-  el.classList.add('on');
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('on'), 2400);
+/* notification en haut à droite : glisse depuis le bord, barre de temps,
+   disparaît seule ; un clic la réduit puis la fait sortir */
+const NOTE_MS = 3800;
+/* une phrase de sensibilisation reste plus longtemps à l’écran */
+const NOTE_LIFE = { aware: 8000 };
+const NOTE_ICON = { info:'i-bell', ok:'i-check', warn:'i-alert', aware:'i-shield' };
+
+function toast(msg, tone = 'info', ms){
+  const box = $('#toasts');
+  if(!box) return;
+  /* la carte est traduite à sa création, motifs compris (« Zone : … ») */
+  if(window.SafeI18n) msg = window.SafeI18n.t(msg);
+  while(box.children.length >= 3) box.lastElementChild.remove();
+
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'note ' + tone;
+  el.innerHTML =
+    `<span class="note-ico"><svg><use href="#${NOTE_ICON[tone] || NOTE_ICON.info}"/></svg></span>` +
+    `<span class="note-text">${esc(msg)}</span>` +
+    `<span class="note-bar"><i></i></span>`;
+
+  const life = ms || NOTE_LIFE[tone] || NOTE_MS;
+  el.querySelector('.note-bar i').style.animationDuration = life + 'ms';
+
+  box.prepend(el);
+  el._timer = setTimeout(() => dismissNote(el), life);
+  el.onclick = () => {
+    clearTimeout(el._timer);
+    el.classList.add('shrink');
+    setTimeout(() => dismissNote(el), 150);
+  };
+}
+
+function dismissNote(el){
+  if(!el.isConnected || el.classList.contains('out')) return;
+  clearTimeout(el._timer);
+  el.classList.add('out');
+  setTimeout(() => el.remove(), 340);
+}
+
+/* messages de sensibilisation, tirés au hasard pendant la journée */
+const AWARENESS = [
+  'Le réflexe qui sauve : regarder avant de franchir une porte de zone.',
+  'Une zone propre est une zone sûre. Rangez un outil avant de partir.',
+  'Signaler n’est pas dénoncer : c’est protéger la personne qui vient après vous.',
+  'Boire de l’eau toutes les heures évite la fatigue de fin de poste.',
+  'Mains libres, pas courts : la règle en zone humide.',
+  'Un collègue distrait ? Parlez-lui avant qu’il ne se blesse.',
+  'Le gilet se vérifie en trois secondes : fermé, propre, réfléchissant.',
+  'La précipitation de fin de poste cause plus d’accidents que la machine.',
+  'Cinq minutes de rangement évitent une chute.',
+  'L’entraide entre collègues est la meilleure des protections.',
+  'Un casque choqué se remplace, même s’il paraît intact.',
+  'Le dernier contrôle de la journée vaut autant que le premier.',
+  'Un bruit fort fatigue sans faire mal : protégez vos oreilles.',
+  'Personne ne connaît mieux votre poste que vous. Vos idées comptent.',
+  'Rangez les câbles au sol : une chute coûte plus cher qu’un détour.',
+  'Un doute sur une machine ? Demandez avant de démarrer.',
+  'Le gant protège la main, pas l’imprudence.',
+  'Signalez une fuite tout de suite : une flaque devient une glissade.',
+  'Lisez l’écran de contrôle avant de toucher aux commandes.',
+  'Deux minutes d’étirement au démarrage évitent un tour de rein.',
+  'Un extincteur dégagé est un extincteur utilisable.',
+  'En zone froide, gants et bonnet : le froid endort les réflexes.',
+  'Portez une charge à la fois, jamais deux.',
+  'Un poste bien éclairé évite une erreur de lecture.'
+];
+
+let awareLast = -1;
+let awareTimer = null;
+let awarePool = [];
+
+/* sac mélangé : chaque phrase passe une fois avant de revenir */
+function nextAwareness(){
+  if(!awarePool.length){
+    awarePool = AWARENESS.map((_, i) => i);
+    for(let i = awarePool.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = awarePool[i];
+      awarePool[i] = awarePool[j];
+      awarePool[j] = tmp;
+    }
+    /* jamais deux fois la même phrase de suite, même entre deux sacs */
+    if(awarePool.length > 1 && awarePool[0] === awareLast){
+      const tmp = awarePool[0];
+      awarePool[0] = awarePool[1];
+      awarePool[1] = tmp;
+    }
+  }
+  return awarePool.shift();
+}
+
+function awarenessPing(){
+  if(!AWARENESS.length) return;
+  const i = nextAwareness();
+  awareLast = i;
+  toast(AWARENESS[i], 'aware');
+}
+
+/* tirage automatique : seulement si l’option est active et sans feuille ouverte */
+function maybeAwareness(){
+  if(!state.aware) return false;
+  if(document.visibilityState !== 'visible' || $('.scrim.on')) return false;
+  awarenessPing();
+  return true;
+}
+
+function scheduleAwareness(){
+  awareTimer = setTimeout(() => {
+    maybeAwareness();
+    scheduleAwareness();
+  }, 30000 + Math.random() * 25000);
 }
 
 function addPoints(w, pts){
@@ -325,6 +480,192 @@ function rankOf(id){
 
 /* ===================== menu latéral YouTube ===================== */
 const isMobileLayout = () => window.innerWidth <= 900;
+
+/* Fond animé de la barre latérale (Shader Waves, WebGL).
+   Même rendu que src/components/amaniq/ShaderWaves.tsx, en version vanilla.
+   Le composant officiel React Bits Pro n'est pas installé : la registry demande
+   une licence (REACTBITS_LICENSE_KEY). */
+const WAVES_VERT = `
+attribute vec2 a_pos;
+varying vec2 v_uv;
+void main() {
+  v_uv = a_pos * 0.5 + 0.5;
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}
+`;
+
+const WAVES_FRAG = `
+precision mediump float;
+varying vec2 v_uv;
+uniform float u_time;
+uniform vec2 u_res;
+uniform vec3 u_color1;
+uniform vec3 u_color2;
+uniform float u_frequency;
+uniform float u_intensity;
+uniform float u_complexity;
+uniform float u_transparent;
+
+float waveLayer(vec2 uv, float freq, float phase, float angle) {
+  float s = sin(angle);
+  float c = cos(angle);
+  vec2 rot = vec2(uv.x * c - uv.y * s, uv.x * s + uv.y * c);
+  float w1 = sin(rot.x * freq + phase + sin(rot.y * freq * 0.7 - phase * 0.65));
+  float w2 = cos(rot.y * freq * 1.15 - phase * 0.8 + sin(rot.x * freq * 0.55 + phase * 0.45));
+  return (w1 + w2) * 0.5;
+}
+
+void main() {
+  vec2 aspect = vec2(max(1.0, u_res.x) / max(1.0, u_res.y), 1.0);
+  vec2 uv = (v_uv - 0.5) * aspect * (1.2 + u_frequency * 1.8);
+
+  float t = u_time;
+  float f = 2.4 + u_frequency * 3.0;
+  float comp = clamp(u_complexity, 0.1, 1.0);
+
+  float acc = 0.0;
+  acc += waveLayer(uv, f * 0.85, t * 1.1, 0.35) * 0.55;
+  acc += waveLayer(uv + vec2(0.4, -0.3), f * (1.25 + comp * 0.8), -t * 0.85, 1.15) * 0.35;
+  acc += waveLayer(uv - vec2(0.25, 0.55), f * (1.85 + comp * 1.4), t * 1.35, -0.65) * (0.18 + comp * 0.18);
+
+  float energy = clamp(0.5 + acc * 0.24 * u_intensity, 0.0, 1.0);
+  float crest = pow(energy, 1.45);
+  vec3 col = mix(u_color2, u_color1, crest);
+  col += u_color1 * smoothstep(0.68, 1.0, crest) * 0.28;
+
+  float alpha = u_transparent > 0.5 ? mix(0.62, 0.96, crest) : 1.0;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+function hexToRgbNorm(hex){
+  const clean = String(hex).replace('#', '').trim();
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0');
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  return [Number.isFinite(r) ? r : 0.17, Number.isFinite(g) ? g : 0.59, Number.isFinite(b) ? b : 1];
+}
+
+function compileWaveShader(gl, type, source){
+  const shader = gl.createShader(type);
+  if(!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader, gl.COMPILE_STATUS)){
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function initSidebarWaves(){
+  const sidebar = $('#yt-sidebar');
+  const layer = sidebar && sidebar.querySelector('.yt-sidebar-waves');
+  const canvas = layer && layer.querySelector('canvas');
+  if(!sidebar || !layer || !canvas) return;
+
+  const options = { speed:0.2, color1:'#2c96ff', color2:'#0A0A0A', frequency:0.5, intensity:3, complexity:0.5, transparent:true };
+  const gl = canvas.getContext('webgl', { alpha:true, antialias:false, powerPreference:'low-power' });
+  if(!gl) return;
+
+  const vs = compileWaveShader(gl, gl.VERTEX_SHADER, WAVES_VERT);
+  const fs = compileWaveShader(gl, gl.FRAGMENT_SHADER, WAVES_FRAG);
+  if(!vs || !fs) return;
+
+  const program = gl.createProgram();
+  if(!program) return;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+  gl.useProgram(program);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+  const posLoc = gl.getAttribLocation(program, 'a_pos');
+  gl.enableVertexAttribArray(posLoc);
+  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+  const uTime = gl.getUniformLocation(program, 'u_time');
+  const uRes = gl.getUniformLocation(program, 'u_res');
+  const uColor1 = gl.getUniformLocation(program, 'u_color1');
+  const uColor2 = gl.getUniformLocation(program, 'u_color2');
+  const uFreq = gl.getUniformLocation(program, 'u_frequency');
+  const uIntensity = gl.getUniformLocation(program, 'u_intensity');
+  const uComplexity = gl.getUniformLocation(program, 'u_complexity');
+  const uTransparent = gl.getUniformLocation(program, 'u_transparent');
+
+  const c1 = hexToRgbNorm(options.color1);
+  const c2 = hexToRgbNorm(options.color2);
+  gl.uniform3f(uColor1, c1[0], c1[1], c1[2]);
+  gl.uniform3f(uColor2, c2[0], c2[1], c2[2]);
+  gl.uniform1f(uFreq, options.frequency);
+  gl.uniform1f(uIntensity, options.intensity);
+  gl.uniform1f(uComplexity, options.complexity);
+  gl.uniform1f(uTransparent, options.transparent ? 1.0 : 0.0);
+
+  const updateSize = () => {
+    const hCss = Math.max(1, sidebar.scrollHeight);
+    const wCss = Math.max(1, sidebar.clientWidth);
+    const dpr = window.innerWidth < 768 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = Math.max(1, Math.floor(wCss * dpr));
+    const h = Math.max(1, Math.floor(hCss * dpr));
+    layer.style.height = hCss + 'px';
+    if(canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    gl.viewport(0, 0, w, h);
+    gl.uniform2f(uRes, w, h);
+    paint(performance.now());
+  };
+
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start = performance.now();
+  let rafId = 0;
+
+  function paint(now){
+    const elapsed = ((now - start) / 1000) * options.speed * 3.2;
+    gl.uniform1f(uTime, elapsed);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  function loop(now){
+    paint(now);
+    rafId = window.requestAnimationFrame(loop);
+  }
+
+  updateSize();
+  if(!reduceMotion) rafId = window.requestAnimationFrame(loop);
+
+  const ro = new ResizeObserver(updateSize);
+  ro.observe(sidebar);
+
+  const onVisibility = () => {
+    if(reduceMotion) return;
+    if(document.visibilityState === 'visible'){
+      if(!rafId) rafId = window.requestAnimationFrame(loop);
+    }else if(rafId){
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
+  window.__safeSidebarWavesCleanup = () => {
+    if(rafId) window.cancelAnimationFrame(rafId);
+    rafId = 0;
+    ro.disconnect();
+    document.removeEventListener('visibilitychange', onVisibility);
+    gl.deleteBuffer(buf);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    gl.deleteProgram(program);
+  };
+}
 
 function syncSidebarAria(){
   const app = $('#app');
@@ -440,14 +781,111 @@ function tick(){
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
   $$('[data-clock]').forEach(el => { el.textContent = hh + ':' + mm; });
-  const date = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
+  const date = d.toLocaleDateString(uiLocale(), { weekday:'long', day:'numeric', month:'long' });
   $$('[data-date]').forEach(el => { el.textContent = date; });
-  const dateFull = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  const dateFull = d.toLocaleDateString(uiLocale(), { weekday:'long', day:'numeric', month:'long', year:'numeric' });
   $$('[data-date-full]').forEach(el => { el.textContent = dateFull; });
+}
+
+/* ===================== rappel du jour ===================== */
+function tipDayKey(d = new Date()){
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function tipOfDay(){
+  const d = new Date();
+  const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  const pool = DAILY_TIPS.filter(t => !t.zones || t.zones.includes(state.zone));
+  return pool[day % pool.length];
+}
+
+function weekStrip(){
+  const out = [];
+  for(let i = 6; i >= 0; i--){
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    out.push({
+      l: d.toLocaleDateString(uiLocale(), { weekday:'narrow' }),
+      read: !!state.tips[tipDayKey(d)],
+      today: i === 0
+    });
+  }
+  return out;
+}
+
+/* jours lus d’affilée, en comptant la veille si aujourd’hui n’est pas encore lu */
+function tipStreak(){
+  let n = 0;
+  const d = new Date();
+  if(!state.tips[tipDayKey(d)]) d.setDate(d.getDate() - 1);
+  while(state.tips[tipDayKey(d)]){
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
+function renderTipCard(){
+  const t = tipOfDay();
+  const read = state.tips[tipDayKey()];
+  const kicker = $('#tip-kicker');
+  if(!kicker) return;
+  kicker.textContent = t.theme;
+  $('#tip-line').textContent = t.text;
+  const st = $('#tip-state');
+  st.textContent = read ? 'Lu' : 'Lire';
+  st.classList.toggle('read', !!read);
+}
+
+function renderTipSheet(){
+  const t = tipOfDay();
+  const read = state.tips[tipDayKey()];
+  const n = tipStreak();
+
+  $('#tip-date').textContent =
+    new Date().toLocaleDateString(uiLocale(), { weekday:'long', day:'numeric', month:'long' }) +
+    ' · ' + currentZone().name;
+  $('#tip-theme').textContent = t.theme;
+  $('#tip-text').textContent = t.text;
+  $('#tip-why').textContent = t.why;
+  $('#tip-streak').textContent = n ? 'Série : ' + n + ' jour' + (n > 1 ? 's' : '') : 'Pas encore de série';
+  $('#tip-week').innerHTML = weekStrip().map(d =>
+    `<span class="wd${d.read ? ' read' : ''}${d.today ? ' today' : ''}"><i></i><b>${esc(d.l)}</b></span>`).join('');
+
+  const b = $('#tip-read');
+  if(read){
+    b.textContent = 'Lu aujourd’hui à ' + read;
+    b.disabled = true;
+  }else{
+    b.textContent = 'J’ai lu le rappel';
+    b.disabled = false;
+  }
+}
+
+function openTip(){
+  renderTipSheet();
+  $('#tip').classList.add('on');
+}
+
+function closeTip(){
+  $('#tip').classList.remove('on');
+}
+
+function markTipRead(){
+  const k = tipDayKey();
+  if(state.tips[k]) return;
+  state.tips[k] = nowTime();
+  save();
+  renderTipCard();
+  renderTipSheet();
+  const n = tipStreak();
+  toast('Rappel lu · série de ' + n + ' jour' + (n > 1 ? 's' : ''), 'ok');
 }
 
 /* ===================== accueil ===================== */
 function renderIdle(){
+  renderTipCard();
   syncZone();
   const open = state.reports.filter(r => r.status !== 'Traité').length;
   $('#kpi-inline').textContent =
@@ -774,18 +1212,103 @@ function finishCurrentScan(){
     failKey = 'casque';
   }else if(liveVestVerdict === false && z.ppe.includes('gilet')){
     failKey = 'gilet';
-  }else if(liveHelmetVerdict === null && state.cam === 'fail'){
-    failKey = z.ppe[z.ppe.length - 1];
   }
   finishScan(failKey);
 }
 
-function simulateScan(){
+/* photos de démonstration : le modèle IA juge la photo choisie */
+const SIM_PHOTOS = {
+  pass: [
+    { src:'/assets/sim-pass-1.jpg', alt:'Ouvrier en tenue complète : casque et gilet', expectFail:false },
+    { src:'/assets/sim-pass-2.jpg', alt:'Ouvrier avec casque, gilet et lunettes de protection', expectFail:false }
+  ],
+  fail: [
+    { src:'/assets/sim-fail-1.jpg', alt:'Personne en tenue de ville, sans casque ni gilet', expectFail:true },
+    { src:'/assets/sim-fail-2.jpg', alt:'Personne sans équipement de protection', expectFail:true }
+  ]
+};
+
+/* le mode Réglages choisit la photo, pas le résultat */
+function pickSimPhoto(){
+  const mode = state.cam;
+  const pool = mode === 'ok' ? SIM_PHOTOS.pass
+    : mode === 'fail' ? SIM_PHOTOS.fail
+    : SIM_PHOTOS.pass.concat(SIM_PHOTOS.fail);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function showSimPhoto(pick){
+  const img = $('#scan-photo');
+  const view = $('#cam-view');
+  if(!img || !view || !pick) return;
+  img.src = pick.src;
+  img.alt = pick.alt;
+  view.classList.remove('live');
+  view.classList.add('photo');
+}
+
+function hideSimPhoto(){
+  const img = $('#scan-photo');
+  const view = $('#cam-view');
+  if(view) view.classList.remove('photo');
+  if(img) img.removeAttribute('src');
+}
+
+/* verdict à partir des classes du modèle : casque 0, sans casque 2, sans gilet 4, gilet 7 */
+function verdictFromPhoto(detections, z){
+  const best = i => (detections || []).filter(d => d.i === i).sort((a, b) => b.score - a.score)[0];
+  const helmet = best(0), noHelmet = best(2), vest = best(7), noVest = best(4);
+  const helmetOk = !!helmet && (!noHelmet || helmet.score >= noHelmet.score);
+  const vestOk = !!vest && (!noVest || vest.score >= noVest.score);
+  let failKey = null;
+  if(!helmetOk) failKey = 'casque';
+  else if(!vestOk) failKey = 'gilet';
+  /* la zone décide de l’EPI mis en avant */
+  if(failKey && !z.ppe.includes(failKey)) failKey = z.ppe[z.ppe.length - 1];
+  return { failKey, helmetOk, vestOk, helmet, vest };
+}
+
+async function simulateScan(){
   const z = currentZone();
-  const failKey = state.cam === 'fail' ? z.ppe[z.ppe.length - 1] : null;
   const items = $$('#checks .check');
   showCameraFallbackControls(false, false);
+
+  const pick = pickSimPhoto();
+  showSimPhoto(pick);
+  setAiPill('Simulation', '');
+  setAiReadout('Contrôle simulé', 'Analyse de la photo par le modèle IA local…');
   $('#cam-status').textContent = 'Simulation du contrôle EPI…';
+
+  const img = $('#scan-photo');
+  try{ if(img && img.decode) await img.decode().catch(() => {}); }catch(e){}
+
+  const ready = await ensureLiveAi();
+  if(current !== 'scan') return;
+
+  let failKey = null;
+  const detections = (ready && window.AI && window.AI.ready && img && img.naturalWidth)
+    ? await window.AI.detect(img, img.naturalWidth, img.naturalHeight, 0.35)
+    : [];
+  if(current !== 'scan') return;
+
+  if(ready && window.AI && window.AI.ready){
+    const verdict = verdictFromPhoto(detections, z);
+    failKey = verdict.failKey;
+    const pct = Math.round(((verdict.helmet && verdict.helmet.score) || 0) * 100);
+    if(failKey){
+      setAiPill('Photo non conforme', 'bad');
+      setAiReadout('Équipement manquant détecté sur la photo', 'EPI de zone non reconnu : le contrôle sera refusé.', 'bad');
+    }else{
+      setAiPill(pct ? `Casque · ${pct} %` : 'Photo conforme', 'ready');
+      setAiReadout('Photo conforme', 'Casque et gilet reconnus par le modèle sur la photo.', 'ok');
+    }
+  }else{
+    /* modèle indisponible : on garde la démo jouable, photo et résultat restent liés */
+    failKey = pick.expectFail ? 'casque' : null;
+    if(failKey && !z.ppe.includes(failKey)) failKey = z.ppe[z.ppe.length - 1];
+    setAiPill('Modèle IA indisponible', 'bad');
+    setAiReadout('Modèle IA non chargé', 'Résultat tiré de la photo, sans analyse du modèle.', 'bad');
+  }
 
   items.forEach((li, i) => {
     scanTimers.push(setTimeout(() => {
@@ -804,6 +1327,7 @@ function simulateScan(){
 function startScan(){
   const z = currentZone();
   const w = state.worker;
+  hideSimPhoto();
 
   $('#scan-who').textContent = w ? `${w.name} · ${w.id}` : 'Visiteur (scan rapide)';
   $('#scan-rule').textContent =
@@ -824,6 +1348,12 @@ function startScan(){
 function finishScan(failKey){
   const z = currentZone();
   const w = state.worker || { id:'0000', name:'Visiteur' };
+
+  /* quand le contrôle se termine, les bulles prennent le résultat final */
+  $$('#checks .check').forEach(li => {
+    const bad = li.dataset.k === failKey;
+    setCheckItem(li.dataset.k, bad ? 'bad' : 'ok', bad ? 'Manquant' : 'OK');
+  });
 
   state.stats.checks += 1;
 
@@ -901,7 +1431,7 @@ function showFail(failKey){
       <button class="link" id="btn-quit">Terminer sans points</button>
     </div>`;
 
-  $('#btn-fix').onclick = () => { state.cam = 'ok'; save(); go('scan'); };
+  $('#btn-fix').onclick = () => go('scan');
   $('#btn-signal').onclick = () => go('report');
   $('#btn-quit').onclick = () => go('idle');
   if($('#btn-train')) $('#btn-train').onclick = () => openForm(state.worker.id);
@@ -933,7 +1463,7 @@ function selectSev(id){
 }
 
 function sendReport(){
-  if(!pick.cat){ toast('Choisissez d’abord un type de risque'); return; }
+  if(!pick.cat){     toast('Choisissez d’abord un type de risque', 'warn'); return; }
 
   const cat = CATS.find(c => c.id === pick.cat).n;
   const z = currentZone();
@@ -1030,7 +1560,7 @@ function renderQuiz(){
 function submitQuiz(){
   if(!formState) return;
   const qs = formState.module.quiz;
-  if(qs.some((q, i) => formState.answers[i] == null)){ toast('Répondez à toutes les questions'); return; }
+  if(qs.some((q, i) => formState.answers[i] == null)){     toast('Répondez à toutes les questions', 'warn'); return; }
 
   const ok = qs.reduce((n, q, i) => n + (formState.answers[i] === q.ok ? 1 : 0), 0);
   const pass = ok >= Math.ceil(qs.length * 0.66);
@@ -1218,7 +1748,7 @@ function renderReflexeDaily(w){
       save();
       renderReflexeDaily(w);
       renderReflexeHistory();
-      toast('Réflexe validé · +15 points ajoutés');
+      toast('Réflexe validé · +15 points ajoutés', 'ok');
     };
   }
 }
@@ -1383,7 +1913,7 @@ function markDone(id, reopen){
   save();
   renderDash();
   renderIdle();
-  toast(reopen ? 'Signalement ' + id + ' rouvert' : 'Signalement ' + id + ' traité · boucle fermée');
+  toast(reopen ? 'Signalement ' + id + ' rouvert' : 'Signalement ' + id + ' traité · boucle fermée', 'ok');
 }
 
 function renderDash(){
@@ -1394,7 +1924,8 @@ function renderDash(){
     { v:state.stats.checks, l:'Contrôles' },
     { v:conformRate() + ' %', l:'Conformité' },
     { v:open, l:'Signalements ouverts' },
-    { v:formed + ' / ' + PEOPLE.length, l:'Formations validées' }
+    { v:formed + ' / ' + PEOPLE.length, l:'Formations validées' },
+    { v:weekStrip().filter(d => d.read).length + ' / 7', l:'Rappels du jour lus' }
   ].map(k => `<div class="kpi"><div class="v">${k.v}</div><div class="l">${k.l}</div></div>`).join('');
 
   const cls = { 'À traiter':'open', 'En cours':'work', 'Traité':'done' };
@@ -1465,6 +1996,8 @@ function renderDemo(){
     `<button data-zone="${z.id}" class="${z.id === state.zone ? 'sel' : ''}">${esc(z.name)}</button>`).join('');
   $$('#demo-cam button').forEach(b =>
     b.classList.toggle('sel', b.dataset.cam === state.cam));
+  const sw = $('#set-aware');
+  if(sw) sw.setAttribute('aria-checked', state.aware ? 'true' : 'false');
 }
 
 function openDemo(){
@@ -1497,6 +2030,7 @@ function ripple(e){
 /* ===================== liens ===================== */
 function onKeyDown(e){
   if(e.key === 'Escape'){
+    closeTip();
     closeDemo();
     closeMobileSidebar();
   }
@@ -1505,6 +2039,10 @@ function onKeyDown(e){
 function wire(){
   $('#btn-menu').onclick = toggleSidebar;
   $('#yt-scrim').onclick = closeMobileSidebar;
+
+  $$('[data-lang]').forEach(btn => {
+    btn.onclick = () => { if(window.SafeI18n) window.SafeI18n.set(btn.dataset.lang); };
+  });
 
   $$('#yt-sidebar .yt-item[data-nav]').forEach(btn => {
     btn.onclick = () => {
@@ -1592,10 +2130,10 @@ function wire(){
     if(id){
       const idx = state.reflexeTips.findIndex(t => t.id === id);
       if(idx >= 0) state.reflexeTips[idx] = entry;
-      toast('Conseil modifié');
+      toast('Conseil modifié', 'ok');
     }else{
       state.reflexeTips.unshift(entry);
-      toast('Nouveau conseil ajouté à la bibliothèque');
+      toast('Nouveau conseil ajouté à la bibliothèque', 'ok');
     }
     save();
     resetHseForm();
@@ -1614,7 +2152,7 @@ function wire(){
         tip.validated = !tip.validated;
         save();
         renderReflexeHse();
-        toast(tip.validated ? 'Conseil validé pour diffusion' : 'Conseil mis en pause');
+        toast(tip.validated ? 'Conseil validé pour diffusion' : 'Conseil mis en pause', tip.validated ? 'ok' : 'warn');
       }
     }else if(editBtn){
       const tip = state.reflexeTips.find(t => t.id === editBtn.dataset.hseEdit);
@@ -1636,7 +2174,7 @@ function wire(){
       state.reflexeTips = state.reflexeTips.filter(t => t.id !== delId);
       save();
       renderReflexeHse();
-      toast('Conseil supprimé');
+      toast('Conseil supprimé', 'warn');
     }
   });
 
@@ -1661,6 +2199,19 @@ function wire(){
 
   $('#btn-demo').onclick  = openDemo;
   $('#demo-close').onclick = closeDemo;
+
+  $('#set-aware').onclick = () => {
+    state.aware = !state.aware;
+    save();
+    renderDemo();
+    if(state.aware) awarenessPing();
+  };
+  $('#fire-aware').onclick = awarenessPing;
+
+  $('#btn-tip').onclick = openTip;
+  $('#tip-close').onclick = closeTip;
+  $('#tip-read').onclick = markTipRead;
+  $('#tip').addEventListener('click', e => { if(e.target.id === 'tip') closeTip(); });
 
   $('#demo-zones').addEventListener('click', e => {
     const b = e.target.closest('[data-zone]');
@@ -1722,7 +2273,20 @@ function onVisibilityChange(){
 document.addEventListener('visibilitychange', onVisibilityChange);
 
 /* ===================== démarrage ===================== */
+document.addEventListener('amaniq:lang', () => {
+  tick();
+  if(current === 'idle') renderIdle();
+  if(current === 'checkin') renderPeople();
+  if(current === 'dash') renderDash();
+  if(current === 'report') renderReport();
+  if(current === 'form') renderForm();
+  if(current === 'reflexe') renderReflexe();
+  if($('#tip').classList.contains('on')) renderTipSheet();
+});
+
 wire();
+scheduleAwareness();
+initSidebarWaves();
 syncSidebarAria();
 go('idle');
 tick();
@@ -1730,8 +2294,10 @@ const clockInterval = setInterval(tick, 15000);
 keepAwake();
 
 window.__safeCleanup = function(){
+  if(window.__safeSidebarWavesCleanup) window.__safeSidebarWavesCleanup();
   clearInterval(clockInterval);
   clearTimeout(idleTimer);
+  clearTimeout(awareTimer);
   clearScan();
   document.removeEventListener('visibilitychange', onVisibilityChange);
   document.removeEventListener('keydown', onKeyDown);

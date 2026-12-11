@@ -33,6 +33,9 @@ export const kioskMarkup = `
     <path d="M10.3 3.9 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
     <path d="M12 9v4"/><path d="M12 17h.01"/>
   </symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+  </symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
     <path d="m20 6-11 11-5-5"/>
   </symbol>
@@ -76,7 +79,7 @@ export const kioskMarkup = `
         <svg><use href="#i-menu"/></svg>
       </button>
       <a href="/" class="yt-brand" aria-label="AMANIQ, retour à l’accueil du site">
-        <img src="/assets/logo-sotherma-safe.svg" alt="" class="yt-logo" />
+        <img src="/assets/amaniq-logo.png" alt="" class="yt-logo" />
         <span class="yt-brand-text">
           <span class="yt-wordmark">AMANIQ</span>
           <span class="yt-sub">Démo borne · Tablette de zone</span>
@@ -98,6 +101,10 @@ export const kioskMarkup = `
 
     <!-- ================= MENU LATÉRAL GAUCHE STYLE YOUTUBE ================= -->
     <aside class="yt-sidebar" id="yt-sidebar" aria-label="Navigation borne">
+      <div class="yt-sidebar-waves" aria-hidden="true">
+        <canvas class="yt-sidebar-waves-canvas"></canvas>
+        <span class="yt-sidebar-waves-veil"></span>
+      </div>
       <nav class="yt-nav">
         <button class="yt-item active" data-nav="idle" title="Accueil borne">
           <span class="yt-ico"><svg><use href="#i-home"/></svg></span>
@@ -143,6 +150,7 @@ export const kioskMarkup = `
           <span class="yt-lbl">Landing page</span>
         </a>
       </nav>
+
     </aside>
 
     <div class="yt-scrim" id="yt-scrim" aria-hidden="true"></div>
@@ -178,6 +186,15 @@ export const kioskMarkup = `
               </span>
               <span class="action-go"><svg><use href="#i-arrow"/></svg></span>
             </button>
+
+          <button type="button" class="tip-card" id="btn-tip">
+            <span class="tip-ico"><svg><use href="#i-bolt"/></svg></span>
+            <span class="tip-main">
+              <span class="tip-kicker">Rappel du jour · <span id="tip-kicker">—</span></span>
+              <span class="tip-line" id="tip-line">—</span>
+            </span>
+            <span class="tip-state" id="tip-state">Lire</span>
+          </button>
           </section>
 
           <section class="card feed-card">
@@ -245,6 +262,7 @@ export const kioskMarkup = `
           <div class="cam">
             <div class="cam-view" id="cam-view">
               <video id="scan-video" autoplay muted playsinline></video>
+              <img class="scan-photo" id="scan-photo" alt="" />
               <div class="scan-boxes" id="scan-boxes" aria-hidden="true"></div>
               <div class="cam-box"></div>
               <svg class="worker"><use href="#i-worker"/></svg>
@@ -528,12 +546,55 @@ export const kioskMarkup = `
 
 </div>
 
+<div class="scrim" id="tip">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="title-large">Rappel du jour</h2>
+      <button class="icon-btn" id="tip-close" aria-label="Fermer"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <p class="eyebrow" id="tip-date">—</p>
+    <div class="tip-full">
+      <span class="tip-ico"><svg><use href="#i-bolt"/></svg></span>
+      <div>
+        <h3 id="tip-theme">—</h3>
+        <p class="body-text" id="tip-text">—</p>
+      </div>
+    </div>
+    <div class="tip-why" id="tip-why"></div>
+    <div class="tip-week-head">
+      <p class="eyebrow">Cette semaine</p>
+      <span class="tip-streak" id="tip-streak">—</span>
+    </div>
+    <div class="week" id="tip-week"></div>
+    <button class="btn btn-primary wide" id="tip-read">J’ai lu le rappel</button>
+    <p class="body-text small">Un rappel par jour, au début du poste. Aucun contrôle, aucune note.</p>
+  </div>
+</div>
+
 <div class="scrim" id="demo">
   <div class="sheet">
     <div class="sheet-head">
       <h2 class="title-large">Réglages</h2>
       <button class="icon-btn" id="demo-close" aria-label="Fermer"><svg><use href="#i-x"/></svg></button>
     </div>
+
+    <div class="sheet-lang">
+      <p class="eyebrow">Langue</p>
+      <div class="yt-lang" role="group" aria-label="Langue">
+        <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-lang="ar" aria-pressed="false">AR</button>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <span class="setting-body">
+        <b>Messages de sensibilisation</b>
+        <span>Un message au hasard pendant la journée</span>
+      </span>
+      <button type="button" class="switch" id="set-aware" role="switch" aria-checked="true" aria-label="Messages de sensibilisation"><i></i></button>
+    </div>
+    <button type="button" class="link set-fire" id="fire-aware">Afficher un message maintenant</button>
 
     <a class="setting" href="/camera/index.html">
       <span class="setting-ico"><svg><use href="#i-camera"/></svg></span>
@@ -547,14 +608,15 @@ export const kioskMarkup = `
     <p class="eyebrow demo-head">Mode démo</p>
     <p class="eyebrow">Zone de la tablette</p>
     <div class="opts" id="demo-zones"></div>
-    <p class="eyebrow">Résultat caméra (si mode simulé)</p>
+    <p class="eyebrow">Photo du contrôle simulé</p>
     <div class="opts" id="demo-cam">
-      <button data-cam="ok">Conforme</button>
-      <button data-cam="fail">Non conforme</button>
+      <button data-cam="rand">Aléatoire</button>
+      <button data-cam="ok">Travailleur équipé</button>
+      <button data-cam="fail">Personne sans EPI</button>
     </div>
     <button class="link danger" id="demo-reset">Réinitialiser les données de démo</button>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 `;
