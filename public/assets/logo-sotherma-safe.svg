@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="amaniq-shield" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#17386B"/>
+      <stop offset="100%" stop-color="#0A1D3D"/>
+    </linearGradient>
+    <linearGradient id="amaniq-drop" x1="32" y1="18" x2="32" y2="47" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#8EC5FF"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4 10 13.5v16.2c0 14.3 9.4 26.2 22 30.3 12.6-4.1 22-16 22-30.3V13.5L32 4Z" fill="url(#amaniq-shield)" stroke="#60A5FA" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M32 16.5c-5.8 7.8-10 13.3-10 18.7a10 10 0 0 0 20 0c0-5.4-4.2-10.9-10-18.7Z" fill="url(#amaniq-drop)"/>
+  <path d="M27.6 34.5c0-2.5 1.4-5.4 3.4-8.4" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,8 @@
+[
+{"capability":"code","source":"index.html/app.js/styles.css","outcome":"migrate","status":"verified","next_action":"none"},
+{"capability":"records","source":"browser localStorage (per tablet, demo seed)","outcome":"keep on device as in source","status":"verified","next_action":"none"},
+{"capability":"schema","source":"none","outcome":"not needed","status":"verified","next_action":"none"},
+{"capability":"auth","source":"none (name picker, no accounts)","outcome":"not needed","status":"verified","next_action":"none"},
+{"capability":"storage/providers/endpoints/schedules/secrets","source":"none detected","outcome":"none","status":"verified","next_action":"none"},
+{"capability":"pwa manifest","source":"manifest.webmanifest","outcome":"migrate","status":"verified","next_action":"none"}
+]

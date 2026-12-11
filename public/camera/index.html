@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#EFF6FF">
+<meta name="color-scheme" content="light">
+<title>AMANIQ — Calibration caméra</title>
+<link rel="stylesheet" href="camera.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 12H5"/><path d="m11 18-6-6 6-6"/>
+  </symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 18.5A2.5 2.5 0 0 1 19.5 21h-15A2.5 2.5 0 0 1 2 18.5v-10A2.5 2.5 0 0 1 4.5 6H8l1.8-2.6h4.4L16 6h3.5A2.5 2.5 0 0 1 22 8.5z"/>
+    <circle cx="12" cy="13" r="4"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.3 3.9 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+    <path d="M12 9v4"/><path d="M12 17h.01"/>
+  </symbol>
+</svg>
+
+<header class="bar">
+  <a class="icon-btn" href="/kiosk" aria-label="Retour à la borne"><svg><use href="#i-back"/></svg></a>
+  <div class="titles">
+    <span class="t">Détection caméra</span>
+    <span class="s">Casque · modèle AI local · localisation de zone</span>
+  </div>
+  <div class="actions">
+    <span class="pill" id="clock">10:28</span>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="left">
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted autoplay></video>
+
+      <div class="stage-empty" id="stage-empty">
+        <svg><use href="#i-camera"/></svg>
+        <b>Caméra arrêtée</b>
+        <span>Touchez « Activer la caméra ».</span>
+      </div>
+
+      <div class="headbox" id="headbox" hidden>
+        <span class="hb-label" id="hb-label">—</span>
+      </div>
+
+      <div class="hud">
+        <span class="hud-pill" id="cam-state"><i class="dot"></i> Caméra arrêtée</span>
+        <span class="hud-pill" id="fps">— im/s</span>
+      </div>
+
+      <div class="verdict" id="verdict">—</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn primary" id="btn-cam">Activer la caméra</button>
+    </div>
+
+    <p class="foot">
+      Un modèle AI local reconnaît la tête et le casque. Il ne compare pas les couleurs :
+      un casque sombre avec des cheveux sombres est reconnu. Le cadre se place tout seul.
+    </p>
+  </section>
+
+  <aside class="panels">
+    <section class="card">
+      <div class="card-head"><h2>Détection du casque</h2><span class="chipc" id="d-state">—</span></div>
+      <div class="big" id="d-verdict">—</div>
+      <div class="meter"><i id="d-meter"></i></div>
+      <div class="kv"><span>Confiance du modèle</span><b id="d-ratio">—</b></div>
+      <div class="kv"><span>Objet reconnu</span><b id="d-margin">—</b></div>
+      <label class="slider">Seuil de confiance <b id="d-thr">35 %</b>
+        <input id="thr" type="range" min="20" max="80" value="35">
+      </label>
+      <p class="note" id="d-note">Le modèle AI se charge. Il reste sur cette machine (aucune image envoyée).</p>
+    </section>
+
+    <section class="card" id="geo-card">
+      <div class="card-head"><h2>Localisation de zone</h2><span class="chipc ok" id="g-state">Dans la zone</span></div>
+
+      <div class="warn" id="warn">
+        <svg><use href="#i-alert"/></svg>
+        <span><b>Déplacement hors zone</b>Le responsable HSE reçoit une alerte.</span>
+      </div>
+
+      <div class="kv"><span>Distance / rayon</span><b><span id="g-dist">0 m</span> / <span id="g-rad">60 m</span></b></div>
+      <div class="meter"><i id="g-meter"></i></div>
+
+      <label class="slider">Déplacement simulé <b id="g-siml">0 m</b>
+        <input id="sim-move" type="range" min="0" max="140" value="0">
+      </label>
+      <button class="btn ghost" id="btn-move">Simuler un déplacement hors zone</button>
+
+      <label class="slider">Rayon autorisé <b id="g-radl">60 m</b>
+        <input id="rad" type="range" min="15" max="150" value="60">
+      </label>
+
+      <div class="row">
+        <button class="btn ghost" id="btn-anchor">Ancrer ici</button>
+        <button class="btn ghost" id="btn-gps">Suivre le GPS</button>
+      </div>
+      <p class="note" id="gps-state">GPS arrêté · position simulée</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Journal</h2><button class="link" id="btn-clear">Effacer</button></div>
+      <ul class="log" id="log"></ul>
+    </section>
+  </aside>
+</main>
+
+<script src="vendor/ai/ort.min.js"></script>
+<script src="detect-ai.js"></script>
+<script src="camera.js"></script>
+</body>
+</html>
