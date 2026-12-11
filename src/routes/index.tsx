@@ -36,7 +36,7 @@ function Landing() {
       >
       <header className="absolute inset-x-0 top-0 z-20 mx-auto flex max-w-7xl items-center justify-between px-6 py-5 md:px-12">
         <a href="#accueil" aria-label="AMANIQ, accueil" className="flex items-center gap-2.5"><img src="/assets/amaniq-logo.png" alt="" className="h-10 w-9 object-contain" /><span className="font-display text-xl font-bold">AMANIQ</span></a>
-        <Button asChild className="header-demo h-10 px-4 text-xs"><a href="/kiosk">Voir la démo <ArrowRight /></a></Button>
+        <Button asChild className="header-demo h-10 px-4 text-xs"><a href="/kiosk?demo=1">Voir la démo <ArrowRight /></a></Button>
       </header>
       <AmaniqHero />
       <SolutionShowcase />
@@ -46,7 +46,7 @@ function Landing() {
           <ol className="grid gap-6 sm:grid-cols-3">{["Je m’identifie", "Mon équipement est contrôlé", "J’entre ou je corrige"].map((step, index) => <li key={step} className="border-t border-border pt-5"><span className="text-xs font-semibold text-primary">0{index + 1}</span><p className="mt-4 text-base font-medium leading-relaxed">{step}</p></li>)}</ol>
         </div>
       </section>
-      <section className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-6 py-16 md:flex-row md:items-center md:px-12"><div className="flex items-center gap-4"><ShieldCheck className="size-9 shrink-0 text-primary" /><h2 className="font-display text-2xl font-semibold">La sécurité commence ici.</h2></div><Button asChild className="h-11 px-6"><a href="/kiosk">Ouvrir la borne <ArrowRight /></a></Button></section>
+      <section className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-6 py-16 md:flex-row md:items-center md:px-12"><div className="flex items-center gap-4"><ShieldCheck className="size-9 shrink-0 text-primary" /><h2 className="font-display text-2xl font-semibold">La sécurité commence ici.</h2></div><Button asChild className="h-11 px-6"><a href="/kiosk?demo=1">Ouvrir la borne <ArrowRight /></a></Button></section>
       <footer className="border-t border-border px-6 py-6"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground"><span className="font-display font-semibold text-foreground">AMANIQ</span><span>Prototype de démonstration, données fictives.</span><a href="https://www.pexels.com/photo/factory-worker-in-a-safety-helmet-19895881/" target="_blank" rel="noreferrer">Photo : ThisIsEngineering / Pexels</a></div></footer>
       </motion.main>
     </>

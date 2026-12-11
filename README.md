@@ -20,6 +20,7 @@ Ouvrir l'URL affichée par Vite (généralement http://localhost:3000).
 - `/` : landing page AMANIQ
 - `/kiosk` : borne de zone (contrôle EPI de démonstration, signalement, formation flash et pilotage HSE)
 - `/camera/index.html` : calibration caméra avec modèle YOLO/ONNX local et suivi GPS / simulation de zone
+- `/position/index.html` : détection de position, danger si une personne se tient entre les montants de porte
 
 ## Fonctionnalités de la borne
 - Sélection de la zone et identification d'un ouvrier
@@ -32,11 +33,13 @@ Ouvrir l'URL affichée par Vite (généralement http://localhost:3000).
 ## Module caméra IA
 Le module `/camera/index.html` charge le modèle ONNX local depuis `public/camera/vendor/ai/`.
 Il nécessite un navigateur compatible et l'autorisation caméra. `getUserMedia` et la géolocalisation sont généralement disponibles sur `localhost` ou un site HTTPS.
+Le module `/position/index.html` cherche l'ouverture de la porte dans l'image (montants et linteau), puis pose le cadre dessus. Le même modèle repère la personne et alerte seulement si tout son corps est dans l'ouverture : quelqu'un qui passe devant la porte ne déclenche pas l'alerte. Le cadre se règle aussi à la main dans la page.
 La caméra IA est un module de calibration indépendant : elle détecte le casque / l'absence de casque. Elle ne remplace pas encore le contrôle simulé de la borne et ne vérifie pas automatiquement tous les EPI.
 
 ## Photos de démonstration
-`public/assets/sim-pass-1.jpg`, `sim-pass-2.jpg`, `sim-fail-1.jpg` et `sim-fail-2.jpg` viennent d'Unsplash, sous licence Unsplash (usage libre, attribution non obligatoire).
-Les photos « pass » montrent un ouvrier avec casque et gilet, les photos « fail » une personne sans équipement.
+`public/assets/sim-pass-1.jpg` à `sim-pass-4.jpg` montrent un ouvrier avec casque et gilet, `sim-fail-1.jpg` et `sim-fail-3.jpg` une personne sans équipement.
+La borne tire ces photos dans un ordre mélangé : chaque photo passe une fois avant de revenir, et jamais deux fois de suite.
+Les photos d'origine venaient d'Unsplash, sous licence Unsplash (usage libre, attribution non obligatoire).
 - https://unsplash.com/photos/2nFyTJ8TqUo
 - https://unsplash.com/photos/9kYa--GkBPs
 - https://unsplash.com/photos/ogmenj2NGho

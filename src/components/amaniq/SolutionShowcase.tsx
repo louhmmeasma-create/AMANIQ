@@ -47,7 +47,7 @@ export function SolutionShowcase() {
             <h3 className="font-display text-2xl font-semibold md:text-3xl">{selected.label}</h3>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">{selected.description}</p>
             <ul className="my-7 space-y-3">{selected.points.map((point, index) => <motion.li key={point} initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduced ? 0 : 0.12 + index * 0.08 }} className="flex items-center gap-3 text-sm"><Check className="size-4 text-primary" />{point}</motion.li>)}</ul>
-            <Button asChild variant="outline" className="h-11"><a href="/kiosk">Explorer la démonstration <ArrowRight /></a></Button>
+            <Button asChild variant="outline" className="h-11"><a href="/kiosk?demo=1">Explorer la démonstration <ArrowRight /></a></Button>
           </motion.div>
         </div>
       </div>
