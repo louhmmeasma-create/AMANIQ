@@ -192,114 +192,99 @@ html.drop-cursor, html.drop-cursor * { cursor: none !important; }
 .drop-ripple { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 2px solid var(--primary); animation: drop-ripple .6s ease-out forwards; }
 @keyframes drop-ripple { from { transform: scale(.2); opacity: .9; } to { transform: scale(1.4); opacity: 0; } }
 
-/* The landing has its own light water palette; the tablet keeps its original theme. */
+/* ===== Landing AMANIQ (design Lovable) =====
+ * Variables limitées à .amaniq-landing : la borne /kiosk garde son thème (:root) intact. */
 .amaniq-landing {
-  --background: oklch(0.985 0.009 240);
-  --foreground: oklch(0.25 0.08 255);
-  --card: oklch(1 0 0);
-  --card-foreground: var(--foreground);
-  --primary: oklch(0.48 0.16 257);
-  --primary-foreground: oklch(0.99 0.005 240);
-  --secondary: oklch(0.94 0.025 240);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.95 0.015 240);
-  --muted-foreground: oklch(0.46 0.03 250);
-  --accent: oklch(0.92 0.04 240);
-  --accent-foreground: var(--foreground);
-  --border: oklch(0.86 0.035 240);
-  --input: var(--border);
-  --ring: var(--primary);
-  --photo-caption-bg: oklch(0.25 0.08 255 / 88%);
-  --photo-caption-text: oklch(0.99 0.005 240);
-  --hero-surface: oklch(0.9 0.035 240);
-  --font-sans: "Sora", ui-sans-serif, system-ui, sans-serif;
-  font-family: var(--font-sans);
-  letter-spacing: 0;
-}
-.water-hero { min-height: 710px; height: 94svh; max-height: 980px; background: var(--hero-surface); }
-.water-hero-image { object-position: center 37%; }
-.hero-copy { padding-top: max(310px, 43svh); padding-bottom: 28px; }
-.project-title { line-height: 1; perspective: 700px; }
-.elastic-m3wej-heading { filter: drop-shadow(0 10px 26px oklch(0.5 0.17 257 / 22%)); }
-.elastic-m3wej-glyph { will-change: transform; }
-.header-demo { background: var(--foreground); color: var(--primary-foreground); }
-.section-kicker { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--primary); letter-spacing: 0; }
-.solution-section { background: var(--background); scroll-margin-top: 20px; }
-.solution-photo { aspect-ratio: 4 / 3; }
-.photo-caption { background: var(--photo-caption-bg); color: var(--photo-caption-text); }
-.solution-details { animation: fade-up .4s ease-out both; }
-.prevention-band { background: var(--secondary); }
-@media (max-width: 640px) {
-  .water-hero { min-height: 740px; height: auto; }
-  .water-hero-image { height: 450px; object-position: center top; mask-image: linear-gradient(to bottom, black 75%, transparent); }
-  .hero-copy { padding-top: 330px; }
-  .solution-tabs [role="tab"] { font-size: 11px; padding-inline: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .solution-details { animation: none; }
-}
-@media (min-width: 641px) and (max-height: 760px) {
-  .water-hero { min-height: 620px; height: calc(100svh - 32px); }
-  .hero-copy { padding-top: 275px; padding-bottom: 14px; }
-  .project-title { font-size: 64px; }
-  .hero-copy > p { margin-top: 8px; }
-  .hero-copy > div[aria-hidden] { margin-block: 12px; }
-  .hero-copy > div:last-of-type { margin-top: 18px; }
-  .hero-copy > a { margin-top: 14px; }
+  --radius: 0.75rem;
+  --background: oklch(0.16 0.06 265);
+  --foreground: oklch(0.97 0.01 240);
+  --card: oklch(0.21 0.07 265);
+  --card-foreground: oklch(0.97 0.01 240);
+  --popover: oklch(0.21 0.07 265);
+  --popover-foreground: oklch(0.97 0.01 240);
+  --primary: oklch(0.68 0.19 252);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-glow: oklch(0.82 0.12 225);
+  --secondary: oklch(0.25 0.07 265);
+  --secondary-foreground: oklch(0.97 0.01 240);
+  --muted: oklch(0.25 0.06 265);
+  --muted-foreground: oklch(0.76 0.04 250);
+  --accent: oklch(0.3 0.09 260);
+  --accent-foreground: oklch(0.97 0.01 240);
+  --destructive: oklch(0.6 0.22 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.97 0.01 240 / 12%);
+  --input: oklch(0.97 0.01 240 / 15%);
+  --ring: oklch(0.68 0.19 252);
+  --chart-1: oklch(0.68 0.19 252);
+  --chart-2: oklch(0.82 0.12 225);
+  --chart-3: oklch(0.55 0.2 265);
+  --chart-4: oklch(0.75 0.15 200);
+  --chart-5: oklch(0.45 0.15 260);
+  --sidebar: oklch(0.21 0.07 265);
+  --sidebar-foreground: oklch(0.97 0.01 240);
+  --sidebar-primary: oklch(0.68 0.19 252);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.3 0.09 260);
+  --sidebar-accent-foreground: oklch(0.97 0.01 240);
+  --sidebar-border: oklch(0.97 0.01 240 / 12%);
+  --sidebar-ring: oklch(0.68 0.19 252);
+  --mesh-gradient: radial-gradient(at 20% 30%, var(--primary-glow) 0, transparent 45%), radial-gradient(at 80% 20%, var(--primary) 0, transparent 50%), radial-gradient(at 50% 90%, oklch(0.99 0 0) 0, transparent 40%);
+  font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* AMANIQ cinematic one-time bottle opening */
-.amaniq-intro-screen {
-  position: fixed;
-  z-index: 100;
-  inset: 0;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  isolation: isolate;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 46%, oklch(0.99 0.025 225), oklch(0.94 0.045 225) 54%, oklch(0.88 0.065 230));
-}
-.amaniq-intro-atmosphere {
-  position: absolute;
-  inset: -20%;
-  opacity: .7;
-  background: radial-gradient(ellipse at 50% 50%, oklch(1 0 0 / 75%), transparent 42%), radial-gradient(ellipse at 18% 18%, oklch(0.82 0.09 220 / 45%), transparent 34%), radial-gradient(ellipse at 82% 82%, oklch(0.78 0.1 235 / 38%), transparent 35%);
-  filter: blur(18px);
-}
-.amaniq-intro-center { position: relative; width: min(100vw, 1100px); height: min(78vh, 720px); display: grid; place-items: center; }
-.amaniq-intro-bottle {
-  position: absolute;
-  z-index: 2;
-  height: min(40vh, 320px);
-  width: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 24px 34px oklch(0.45 0.08 245 / 22%));
-  will-change: transform, opacity;
-}
-.amaniq-intro-impact { position: absolute; z-index: 3; left: 50%; top: 50%; width: 1px; height: 1px; }
-.amaniq-intro-glow { position: absolute; width: 240px; height: 240px; left: -120px; top: -120px; border-radius: 50%; background: radial-gradient(circle, oklch(1 0.02 220 / 95%), oklch(0.78 0.12 220 / 45%) 40%, transparent 72%); filter: blur(8px); }
-.amaniq-intro-ring { position: absolute; width: 100px; height: 100px; left: -50px; top: -50px; border: 2px solid oklch(0.78 0.12 220 / 75%); border-radius: 50%; box-shadow: 0 0 22px oklch(0.8 0.12 220 / 30%), inset 0 0 18px oklch(1 0 0 / 55%); }
-.amaniq-intro-wave { position: absolute; left: -155px; top: -48px; width: 310px; height: 96px; border-radius: 50%; border: 12px solid oklch(0.83 0.1 220 / 65%); box-shadow: 0 0 30px oklch(0.78 0.12 220 / 45%), inset 0 0 18px oklch(1 0 0 / 90%); filter: blur(2px); }
-.amaniq-intro-drop { position: absolute; left: 0; top: 0; border-radius: 55% 45% 60% 40%; background: linear-gradient(145deg, white 5%, oklch(0.8 0.12 220 / 88%) 72%, oklch(0.65 0.13 235 / 65%)); box-shadow: 0 0 12px oklch(0.8 0.12 220 / 55%); }
-.amaniq-intro-brand { position: absolute; z-index: 5; top: 50%; left: 50%; display: flex; width: min(90vw, 420px); transform: translate(-50%, -50%); flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.amaniq-intro-logo { width: 58px; height: 58px; object-fit: contain; filter: drop-shadow(0 8px 18px oklch(0.45 0.08 245 / 15%)); }
-.amaniq-intro-name { color: oklch(0.27 0.09 255); font-family: var(--font-display); font-size: clamp(42px, 7vw, 68px); font-weight: 800; letter-spacing: .14em; line-height: 1; }
-.amaniq-intro-tagline { color: oklch(0.4 0.06 250); font-size: clamp(11px, 1.5vw, 14px); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
-.amaniq-intro-bottom-line { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; transform-origin: left; background: linear-gradient(90deg, transparent, oklch(0.72 0.13 220), oklch(0.9 0.08 220), transparent); }
-@media (max-width: 640px) {
-  .amaniq-intro-center { height: 72vh; }
-  .amaniq-intro-bottle { height: min(34vh, 250px); max-width: 42vw; }
-  .amaniq-intro-wave { width: 220px; left: -110px; height: 70px; top: -35px; border-width: 8px; }
-  .amaniq-intro-ring { width: 74px; height: 74px; left: -37px; top: -37px; }
-  .amaniq-intro-glow { width: 180px; height: 180px; left: -90px; top: -90px; }
-  .amaniq-intro-logo { width: 44px; height: 44px; }
-  .amaniq-intro-tagline { letter-spacing: .07em; }
-}
+.section-kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--primary-glow); }
+.hero-shade { background: linear-gradient(to top, var(--background), transparent 26%), linear-gradient(to bottom, color-mix(in oklab, var(--background) 55%, transparent), transparent 16%); }
+
+/* Titre maillage + texte vidéo */
+.mesh-title { position: relative; width: fit-content; max-width: 100%; cursor: pointer; touch-action: pan-y; font-size: clamp(4rem, calc((100vw - 66vh - max(48px, (100vw - 1280px) / 2 + 48px) - 48px) / 4.3), 15rem); font-weight: 800; line-height: 0.9; letter-spacing: -0.04em; }
+.mesh-fill { display: block; background-size: 200% 200%, cover; background-position: 0% 50%, center; background-clip: text; color: transparent; animation: mesh-move 9s ease-in-out infinite alternate; filter: drop-shadow(0 0 40px color-mix(in oklab, var(--primary) 45%, transparent)); }
+.mesh-lines { position: absolute; inset: 0; color: transparent; background-image: repeating-linear-gradient(0deg, color-mix(in oklab, var(--foreground) 35%, transparent) 0 1px, transparent 1px 10px), repeating-linear-gradient(90deg, color-mix(in oklab, var(--foreground) 35%, transparent) 0 1px, transparent 1px 10px); background-clip: text; mix-blend-mode: overlay; animation: mesh-grid 6s linear infinite; pointer-events: none; }
+@keyframes mesh-move { to { background-position: 100% 50%, center; } }
+@keyframes mesh-grid { to { background-position: 0 20px, 20px 0; } }
+
+/* Bouton scintillant */
+.shimmer-button { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 999px; font-weight: 600; color: var(--primary-foreground); background: var(--background); border: 1px solid color-mix(in oklab, var(--primary-glow) 40%, transparent); box-shadow: inset 0 -8px 16px color-mix(in oklab, var(--primary) 35%, transparent); transition: transform .25s, box-shadow .25s; }
+.shimmer-button:hover { transform: translateY(-2px); box-shadow: inset 0 -8px 16px color-mix(in oklab, var(--primary) 55%, transparent), 0 10px 30px -8px var(--primary); }
+.shimmer-button::after { content: ""; position: absolute; inset: 1.5px; border-radius: inherit; background: var(--background); z-index: 1; }
+.shimmer-spark { position: absolute; inset: -100%; z-index: 0; background: conic-gradient(from 0deg, transparent 0 75%, var(--primary-glow) 90%, transparent 100%); animation: spin-spark 3s linear infinite; }
+@keyframes spin-spark { to { transform: rotate(360deg); } }
+.ghost-button { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--border); font-weight: 600; transition: background .25s, transform .25s; }
+.ghost-button:hover { background: var(--accent); transform: translateY(-2px); }
+
+/* Animations */
+.hero-in { opacity: 0; animation: rise .9s cubic-bezier(.22,1,.36,1) forwards; }
+.panel-in { opacity: 0; animation: rise .5s ease-out forwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.reveal { opacity: 0; transform: translateY(32px); transition: opacity .8s ease, transform .8s cubic-bezier(.22,1,.36,1); }
+.reveal-in { opacity: 1; transform: none; }
+
+.option-tab { display: inline-flex; align-items: center; gap: .5rem; height: 2.75rem; padding: 0 1rem; border-radius: 999px; font-size: .875rem; font-weight: 500; color: var(--muted-foreground); transition: all .3s; }
+.option-tab:hover { color: var(--foreground); background: var(--accent); transform: translateY(-2px); }
+.option-tab-active, .option-tab-active:hover { background: var(--primary); color: var(--primary-foreground); box-shadow: 0 8px 24px -8px var(--primary); }
+.photo-frame { box-shadow: 0 30px 60px -20px color-mix(in oklab, var(--primary) 45%, transparent); }
+.fiche-card, .social-card { display: flex; flex-direction: column; border-radius: 1rem; border: 1px solid var(--border); background: color-mix(in oklab, var(--card) 80%, transparent); padding: 1.5rem; transition: transform .35s, border-color .35s, box-shadow .35s; }
+.fiche-card:hover, .social-card:hover { transform: translateY(-6px); border-color: var(--primary); box-shadow: 0 20px 40px -18px var(--primary); }
+.social-card { flex-direction: row; align-items: center; gap: 1rem; }
+.social-icon { display: grid; place-items: center; flex-shrink: 0; width: 3rem; height: 3rem; border-radius: 999px; background: var(--accent); color: var(--primary-glow); transition: transform .35s, background .35s; }
+.social-card:hover .social-icon { transform: rotate(-10deg) scale(1.1); background: var(--primary); color: var(--primary-foreground); }
+.step-item { border-top: 1px solid var(--border); padding-top: 1.25rem; transition: border-color .3s; }
+.step-item:hover { border-color: var(--primary); }
+.marquee-text { font-size: 72px; font-weight: 800; fill: var(--foreground); letter-spacing: 0.02em; }
+
 @media (prefers-reduced-motion: reduce) {
-  .amaniq-intro-screen { display: none !important; }
-  .amaniq-intro-bottle, .amaniq-intro-drop, .amaniq-intro-ring, .amaniq-intro-wave, .amaniq-intro-glow { animation: none !important; }
+  .mesh-fill, .mesh-lines, .shimmer-spark { animation: none; }
+  .hero-in, .panel-in { animation: none; opacity: 1; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* Fond de secours « eau » si l'image n'est pas encore chargée */
+
+/* Hero : fond statique (goutte d'eau à droite, taille naturelle) + titre qui reste à gauche */
+.hero-water { background: rgb(9, 16, 34); }
+.hero-bg { position: absolute; z-index: -20; top: 0; right: 0; height: 100%; width: auto; max-width: none; pointer-events: none; user-select: none; -webkit-mask-image: linear-gradient(to right, transparent 0, black 24%); mask-image: linear-gradient(to right, transparent 0, black 24%); }
+@media (max-width: 768px) {
+  .hero-water { align-items: flex-start; }
+  .mesh-title { font-size: 18.5vw; }
+  .hero-bg { top: auto; bottom: 0; height: 42%; -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 30%); mask-image: linear-gradient(to bottom, transparent 0, black 30%); }
 }
