@@ -1,4 +1,5 @@
 import * as React from "react";
+import { kLocale } from "./kioskText";
 
 /* ==========================================================================
    AMANIQ · données et règles du tableau de bord (point central)
@@ -145,8 +146,8 @@ export function buildHistory(days: number, rate: number) {
     out.push({
       day:
         days <= 7
-          ? d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })
-          : d.toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" }),
+          ? d.toLocaleDateString(kLocale(), { weekday: "short", day: "numeric" })
+          : d.toLocaleDateString(kLocale(), { day: "numeric", month: "numeric" }),
       rate: Math.round(Math.max(60, Math.min(98, v))),
     });
   }

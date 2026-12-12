@@ -2,7 +2,7 @@
   "name": "AMANIQ — Prévention industrielle",
   "short_name": "AMANIQ",
   "description": "Borne tablette de signalement et de contrôle EPI.",
-  "start_url": "/",
+  "start_url": "/kiosk",
   "scope": "/",
   "display": "fullscreen",
   "orientation": "landscape",

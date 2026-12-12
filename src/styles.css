@@ -381,6 +381,8 @@ html.drop-cursor, html.drop-cursor * { cursor: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .amaniq-intro-screen { display: none !important; }
   .amaniq-intro-bottle, .amaniq-intro-drop, .amaniq-intro-ring, .amaniq-intro-wave, .amaniq-intro-glow { animation: none !important; }
+}
+
 /* Fond de secours « eau » si l'image n'est pas encore chargée */
 
 /* Hero : fond statique (goutte d'eau à droite, taille naturelle) + titre qui reste à gauche */
