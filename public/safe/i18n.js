@@ -5,6 +5,7 @@
   'use strict';
 
   var STORAGE = 'amaniq-kiosk-language';
+  var APP_STORAGE = 'amaniq-language';
   var LANGS = ['fr', 'en', 'ar'];
 
   var en = {
@@ -1163,8 +1164,11 @@
 
   function stored() {
     try {
-      var value = localStorage.getItem(STORAGE);
-      return LANGS.indexOf(value) >= 0 ? value : 'fr';
+      var values = [localStorage.getItem(STORAGE), localStorage.getItem(APP_STORAGE)];
+      for (var i = 0; i < values.length; i++) {
+        if (LANGS.indexOf(values[i]) >= 0) return values[i];
+      }
+      return 'fr';
     } catch (error) {
       return 'fr';
     }
@@ -1260,7 +1264,10 @@
   function set(next) {
     if (LANGS.indexOf(next) < 0) return;
     lang = next;
-    try { localStorage.setItem(STORAGE, next); } catch (error) {}
+    try {
+      localStorage.setItem(STORAGE, next);
+      localStorage.setItem(APP_STORAGE, next);
+    } catch (error) {}
     setDirection(next);
     run();
     syncControls();

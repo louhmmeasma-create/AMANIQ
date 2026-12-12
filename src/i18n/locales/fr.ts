@@ -47,6 +47,10 @@ export const fr = {
     profile: "Profil utilisateur",
   },
   landing: {
+    pageTitle: "AMANIQ — Prévention intelligente des risques industriels",
+    pageDescription:
+      "AMANIQ : contrôle EPI, signalement des risques et pilotage HSE sur tablette de zone.",
+    heroKicker: "Prévention industrielle",
     heroTitle: "Solution intelligente",
     heroSub: "Pour la prévention des risques industriels",
     heroDesc:
@@ -54,9 +58,11 @@ export const fr = {
     discoverBtn: "Découvrir la solution",
     demoBtn: "Explorer la démonstration",
     headerDemo: "Voir la démo",
+    contactBtn: "Nous contacter",
     solutionKicker: "Notre solution",
     solutionHeading: "La prévention prend une nouvelle dimension.",
-    solutionSub: "Une plateforme industrielle intelligente. Trois piliers complémentaires pour la sécurité au travail.",
+    solutionSub:
+      "Une plateforme industrielle intelligente. Trois piliers complémentaires pour la sécurité au travail.",
     preventionKicker: "Sur le terrain",
     preventionHeading: "Chaque entrée en zone est un moment de prévention.",
     step1: "Je m’identifie",
@@ -65,6 +71,67 @@ export const fr = {
     ctaHeading: "La sécurité commence ici.",
     openPlatform: "Ouvrir la plateforme",
     footerNote: "Plateforme de démonstration SOTHERMA, données simulées.",
+    contact: {
+      heading: "Contactez-nous",
+      instagram: "Suivez-nous sur",
+      whatsapp: "Écrivez-nous sur",
+      linkedin: "Retrouvez l’équipe sur",
+      facebook: "Et aussi sur",
+    },
+    story: {
+      stats: {
+        people: "personnes exposées chaque jour",
+        seconds: "visées pour un passage à la borne",
+        compliance: "de non-conformités EPI en moins, objectif à vérifier",
+        reports: "visées pour traiter un signalement",
+      },
+      problemKicker: "Le problème",
+      problemTitle: "Du symptôme à la cause.",
+      problemDesc:
+        "Pour les opérateurs de SOTHERMA, quand un risque ou un écart EPI apparaît en atelier, le signalement est lent, sans retour ni reconnaissance.",
+      todayKicker: "Aujourd’hui",
+      alternativesTitle: "Pourquoi l’existant ne suffit pas.",
+      timeline: {
+        symptom: {
+          tag: "Symptôme",
+          text: "Moins d’un risque signalé par semaine et par atelier : les écarts EPI sont vus, pas remontés.",
+        },
+        why1: {
+          tag: "Pourquoi ?",
+          text: "Signaler prend du temps : papier, oral, en fin de poste.",
+        },
+        why2: {
+          tag: "Pourquoi ?",
+          text: "Le collaborateur craint le reproche et ne voit pas l’utilité.",
+        },
+        why3: {
+          tag: "Pourquoi ?",
+          text: "Rien ne revient vers lui : ni délai, ni suivi, ni reconnaissance.",
+        },
+        rootCause: {
+          tag: "Cause racine",
+          text: "Un circuit lent et opaque : la sécurité reste portée par le HSE, pas par les équipes.",
+        },
+      },
+      alternatives: {
+        paper: {
+          title: "Registre papier et affichage",
+          desc: "Traces incomplètes, aucun délai de traitement, pas de suivi des actions.",
+        },
+        meeting: {
+          title: "Réunion sécurité mensuelle",
+          desc: "Trop lente, peu participative, loin du quotidien de l’atelier.",
+        },
+        manager: {
+          title: "Contrôle EPI par le chef d’équipe",
+          desc: "Ponctuel et subjectif, non tracé, aucune donnée pour piloter.",
+        },
+        training: {
+          title: "Formation sécurité annuelle",
+          desc: "Passive, sans rappel au poste : le geste est vite oublié.",
+        },
+      },
+    },
     tabs: {
       epi: {
         title: "Contrôle EPI",
@@ -74,6 +141,7 @@ export const fr = {
         p2: "Gilet haute visibilité",
         p3: "Chaussures de sécurité",
         status: "Équipements de protection",
+        imageAlt: "Ouvrière ajustant son casque, avec lunettes et gilet",
       },
       risk: {
         title: "Signalement des risques",
@@ -83,6 +151,7 @@ export const fr = {
         p2: "Niveau de gravité",
         p3: "Zone concernée",
         status: "Observation de la zone",
+        imageAlt: "Technicien équipé observant sa zone de travail",
       },
       hse: {
         title: "Pilotage HSE",
@@ -92,6 +161,7 @@ export const fr = {
         p2: "Contrôles par zone",
         p3: "Actions de prévention",
         status: "Suivi de la prévention",
+        imageAlt: "Équipe consultant un dossier de suivi sur site",
       },
     },
   },
@@ -124,7 +194,8 @@ export const fr = {
     todayAwaitingTraining: "Collaborateurs en attente de formation",
     todayWeeklyPerf: "Performance sécurité hebdomadaire",
     reportCardTitle: "Signaler un risque",
-    reportCardDesc: "Déclarez une situation dangereuse en quelques secondes avec photo et niveau de gravité.",
+    reportCardDesc:
+      "Déclarez une situation dangereuse en quelques secondes avec photo et niveau de gravité.",
     reportCardBtn: "Ouvrir le signalement",
     challengeTitle: "Défi du jour",
     challengeDesc: "Atteindre 95 % de conformité EPI et signaler toute anomalie avant 16 h.",
@@ -294,7 +365,8 @@ export const fr = {
     testCamera: "Tester le détecteur en direct",
     stopTest: "Arrêter le test",
     classesTitle: "Classes reconnues par ppe.onnx",
-    privacyNote: "Traitement 100 % local dans le navigateur (WebAssembly). Aucune image n’est envoyée à l’extérieur.",
+    privacyNote:
+      "Traitement 100 % local dans le navigateur (WebAssembly). Aucune image n’est envoyée à l’extérieur.",
     openStandalone: "Ouvrir la page caméra plein écran",
   },
   settings: {
@@ -308,7 +380,8 @@ export const fr = {
     reducedMotion: "Réduire les animations (accessibilité)",
     highContrastCards: "Contraste renforcé sur les cartes",
     resetTitle: "Données de démonstration",
-    resetDesc: "Réinitialise les scores, signalements, historiques et conseils à leurs valeurs initiales.",
+    resetDesc:
+      "Réinitialise les scores, signalements, historiques et conseils à leurs valeurs initiales.",
     resetBtn: "Réinitialiser les données de démo",
     resetSuccess: "Données de démonstration réinitialisées.",
   },

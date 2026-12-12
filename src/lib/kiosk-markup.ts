@@ -93,12 +93,10 @@ export const kioskMarkup = `
     </div>
 
     <div class="yt-top-right">
+      <button class="amq-theme" id="amq-theme" type="button" aria-label="Changer de thème"><span id="amq-theme-ico"></span></button>
       <button class="chip" id="btn-zone">
         <svg><use href="#i-pin"/></svg><span data-zone-name>Atelier embouteillage</span>
       </button>
-      <span class="time-pill" data-clock>10:28</span>
-      <button class="icon-btn" id="btn-demo" aria-label="Réglages"><svg><use href="#i-gear"/></svg></button>
-      <a class="yt-home-link" href="/">Accueil site</a>
     </div>
   </header>
 
@@ -142,10 +140,10 @@ export const kioskMarkup = `
 
         <div class="yt-sep" role="separator"></div>
 
-        <a class="yt-item" href="/camera/index.html" title="Calibration IA avancée">
+        <button class="yt-item" data-nav="calib" title="Détection caméra">
           <span class="yt-ico"><svg><use href="#i-shield"/></svg></span>
           <span class="yt-lbl">Calibration IA</span>
-        </a>
+        </button>
         <button class="yt-item" id="nav-demo" title="Réglages démo">
           <span class="yt-ico"><svg><use href="#i-gear"/></svg></span>
           <span class="yt-lbl">Réglages démo</span>
@@ -166,31 +164,7 @@ export const kioskMarkup = `
       <!-- ================= ACCUEIL ================= -->
       <section class="screen" id="s-idle">
         <div class="home">
-          <section class="hero">
-            <span class="clock" data-clock>10:28</span>
-            <span class="date" data-date>mardi 8 décembre</span>
-            <p class="hero-hint"><span class="dot"></span> Touchez l’écran ou utilisez le menu à gauche</p>
-            <span class="assist-chip" id="kpi-inline">—</span>
-          </section>
-
-          <section class="actions">
-            <button class="action-card filled" id="btn-start">
-              <span class="action-ico"><svg><use href="#i-camera"/></svg></span>
-              <span class="action-body">
-                <span class="action-title">Contrôle EPI</span>
-                <span class="action-sub">Caméra de zone · Détection IA en direct</span>
-              </span>
-              <span class="action-go"><svg><use href="#i-arrow"/></svg></span>
-            </button>
-
-            <button class="action-card tonal" id="btn-report">
-              <span class="action-ico"><svg><use href="#i-alert"/></svg></span>
-              <span class="action-body">
-                <span class="action-title">Signaler un risque</span>
-                <span class="action-sub">Photo, zone et gravité en 2 touches</span>
-              </span>
-              <span class="action-go"><svg><use href="#i-arrow"/></svg></span>
-            </button>
+          <div class="hd" id="home-react"></div>
 
           <button type="button" class="tip-card" id="btn-tip">
             <span class="tip-ico"><svg><use href="#i-bolt"/></svg></span>
@@ -200,22 +174,6 @@ export const kioskMarkup = `
             </span>
             <span class="tip-state" id="tip-state">Lire</span>
           </button>
-          </section>
-
-          <section class="card feed-card">
-            <div class="card-head">
-              <h2 class="title-medium">Aujourd’hui</h2>
-              <div class="head-actions">
-                <button class="text-btn" id="btn-form">Formation flash</button>
-                <button class="text-btn" id="btn-dash">Pilotage HSE</button>
-              </div>
-            </div>
-            <ul class="feed" id="idle-feed"></ul>
-          </section>
-
-          <p class="challenge" id="challenge">
-            <svg><use href="#i-bolt"/></svg> Défi du jour : 1 risque signalé avant 14 h · +20 points
-          </p>
         </div>
       </section>
 
@@ -307,37 +265,32 @@ export const kioskMarkup = `
       </section>
 
       <!-- ================= SIGNALEMENT ================= -->
-      <section class="screen" id="s-report">
-        <div class="screen-head">
-          <button class="icon-btn" data-back aria-label="Retour"><svg><use href="#i-back"/></svg></button>
-          <div class="screen-titles">
-            <span class="screen-title">Signaler un risque</span>
-            <span class="screen-sub">Zone · <span data-zone-name></span></span>
+      <section class="screen scroll" id="s-report">
+        <div class="rp-bar">
+          <div class="rx-title">
+            <button class="icon-btn" data-back aria-label="Retour"><svg><use href="#i-back"/></svg></button>
+            <span class="rx-kico big" style="background:#FDEDEE;color:#C8414B"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" aria-hidden="true"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v1H5z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/><path d="M12 12v6"/></svg></span>
+            <h1>Signaler un risque</h1>
           </div>
+          <span class="rx-chip"><span data-zone-name></span></span>
         </div>
 
-        <div class="report-grid">
-          <section class="card">
-            <p class="eyebrow">Étape 1 sur 2</p>
-            <h1 class="headline">Quel risque ?</h1>
-            <div class="cats" id="cats"></div>
-            <p class="eyebrow">Gravité</p>
-            <div class="sev" id="sev"></div>
-            <button class="btn btn-primary wide" id="btn-send">
-              <svg><use href="#i-alert"/></svg> Envoyer le signalement
-            </button>
+        <div class="rp-grid">
+          <section class="rx-card">
+            <h2>Quel risque ?</h2>
+            <div class="rp-cats" id="cats"></div>
+            <p class="rp-label">Gravité</p>
+            <div class="rp-sev" id="sev"></div>
+            <button class="rainbow-btn" id="btn-send" type="button">Envoyer le signalement</button>
           </section>
 
-          <section class="card vertical">
-            <h2 class="title-large">Détection automatique</h2>
-            <div class="meta-row"><span>Zone</span><b data-zone-name></b></div>
-            <div class="meta-row"><span>Heure</span><b data-clock></b></div>
-            <div class="meta-row"><span>Déclaré par</span><b id="report-who">—</b></div>
-            <div class="reward">
-              <b>+30 points</b>
-              <span>Chaque signalement est validé par le responsable HSE.</span>
+          <section class="rx-card">
+            <div class="rp-meta">
+              <div><span>Zone</span><b data-zone-name></b></div>
+              <div><span>Heure</span><b data-clock></b></div>
+              <div><span>Déclaré par</span><b id="report-who">—</b></div>
             </div>
-            <p class="body-text small">Une alerte part immédiatement. L’action est suivie dans le tableau de pilotage.</p>
+            <div class="rp-reward">+30 points</div>
           </section>
         </div>
       </section>
@@ -353,23 +306,20 @@ export const kioskMarkup = `
         </div>
 
         <div class="form-grid">
-          <section class="card">
-            <div class="form-body">
-              <p class="eyebrow">Étape 1 sur 2 · Vidéo et QCM</p>
-              <h1 class="headline" id="form-title">—</h1>
-              <div class="sim-video">
-                <span class="sim-tag"><i class="rec"></i> Simulation</span>
-                <svg class="sim-worker"><use href="#i-worker"/></svg>
-                <span class="sim-impact"></span>
-                <p id="form-video-text">—</p>
-              </div>
-              <p class="body-text" id="form-why-text">—</p>
-              <div class="quiz" id="quiz"></div>
+          <section class="card fq">
+            <div class="fq-top">
+              <span class="fq-step" id="fq-step">Module</span>
+              <span class="fq-count" id="fq-count">—</span>
             </div>
-            <button class="btn btn-primary wide" id="btn-quiz">Valider mes réponses</button>
+            <div class="fq-bar" id="fq-bar" role="progressbar" aria-label="Progression de la formation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="fq-fill"></i></div>
+            <div class="fq-stage" id="fq-stage" aria-live="polite"></div>
+            <div class="fq-actions">
+              <button class="btn btn-ghost" id="fq-prev" hidden>Retour</button>
+              <button class="btn btn-primary" id="btn-quiz">Commencer le QCM</button>
+            </div>
           </section>
 
-          <section class="card vertical">
+          <section class="card vertical fq-side">
             <p class="eyebrow">Apprenant</p>
             <h2 class="title-large" id="form-who">—</h2>
             <div class="meta-row"><span>Déclencheur</span><b id="form-why">—</b></div>
@@ -382,6 +332,11 @@ export const kioskMarkup = `
             <p class="body-text small">La formation se déclenche après 3 non-conformités. Elle est personnelle et reste sur la tablette.</p>
           </section>
         </div>
+      </section>
+
+      <!-- ================= DÉTECTION CAMÉRA (menu latéral conservé) ================= -->
+      <section class="screen" id="s-calib">
+        <iframe id="calib-frame" title="Détection caméra" allow="camera; geolocation"></iframe>
       </section>
 
       <!-- ================= PILOTAGE ================= -->
@@ -421,25 +376,26 @@ export const kioskMarkup = `
 
       <!-- ================= RÉFLEXE SÉCURITÉ ================= -->
       <section class="screen scroll" id="s-reflexe">
-        <div class="reflexe-header">
-          <div class="screen-head">
+
+        <!-- A · en-tête -->
+        <div class="rx-bar">
+          <div class="rx-title">
             <button class="icon-btn" data-back aria-label="Retour"><svg><use href="#i-back"/></svg></button>
-            <div class="screen-titles">
-              <div class="reflexe-title-row">
-                <span class="reflexe-ico-badge"><svg><use href="#i-shield-check"/></svg></span>
-                <h1 class="headline">Réflexe Sécurité</h1>
-              </div>
-              <p class="body-text">Un petit geste aujourd'hui, une journée plus sûre demain.</p>
+            <span class="rx-kico big" data-rx-ico="shield-check" aria-hidden="true"></span>
+            <div>
+              <h1>Réflexe Sécurité</h1>
+              
             </div>
           </div>
 
-          <div class="reflexe-toolbar">
-            <span class="assist-chip" data-date-full>—</span>
-            <label class="reflexe-worker-wrap">
+          <div class="rx-tools">
+            <span class="rx-chip"><span data-rx-ico="calendar-days"></span><span data-date-full>—</span></span>
+            <span class="rx-chip"><span data-rx-ico="map-pin"></span><span data-zone-name>—</span></span>
+            <label class="rx-select">
               <span>Profil :</span>
               <select id="reflexe-worker-select" aria-label="Choisir le collaborateur"></select>
             </label>
-            <div class="reflexe-mode-tabs" role="tablist" aria-label="Espace Réflexe Sécurité">
+            <div class="rx-seg" role="tablist" aria-label="Espace Réflexe Sécurité">
               <button class="reflexe-mode-btn active" id="tab-reflexe-collab" role="tab" aria-selected="true">Espace collaborateur</button>
               <button class="reflexe-mode-btn" id="tab-reflexe-hse" role="tab" aria-selected="false">Espace responsable HSE</button>
             </div>
@@ -447,39 +403,28 @@ export const kioskMarkup = `
         </div>
 
         <!-- VUE COLLABORATEUR -->
-        <div id="reflexe-collab-view" class="reflexe-layout">
-          <div class="reflexe-top-grid">
-            <!-- 2. Le conseil du jour -->
-            <section class="reflexe-daily-card" id="reflexe-daily-card"></section>
+        <div id="reflexe-collab-view" class="rx-grid">
+          <!-- B · conseil du jour -->
+          <section class="rx-card rx-daily" id="reflexe-daily-card"></section>
 
-            <!-- 4. Mini-défi sécurité -->
-            <section class="card reflexe-quiz-card" id="reflexe-quiz-card"></section>
-          </div>
+          <!-- C · quiz -->
+          <section class="rx-card rx-quiz" id="reflexe-quiz-card"></section>
 
-          <!-- 3. Découvrir les autres conseils : À ne pas oublier -->
-          <section class="card reflexe-discover-card">
-            <div class="card-head">
+          <!-- D + E · connaissances et bibliothèque -->
+          <section class="rx-card rx-lib">
+            <div class="rx-card-head">
               <div>
-                <p class="eyebrow">Sensibilisation</p>
-                <h2 class="title-large">À ne pas oublier</h2>
+                <h2 class="rx-title-l">À ne pas oublier</h2>
               </div>
-              <span class="reflexe-count-pill" id="reflexe-lib-count">—</span>
+              <span class="rx-count" id="reflexe-lib-count">—</span>
             </div>
-            <div class="reflexe-cat-pills" id="reflexe-cats" role="tablist" aria-label="Catégories de risques"></div>
-            <div class="reflexe-tips-grid" id="reflexe-library"></div>
+            <div class="rx-filters" id="reflexe-cats" role="tablist" aria-label="Catégories de risques"></div>
+            <div class="rx-tips" id="reflexe-library"></div>
           </section>
 
-          <!-- 5. Historique -->
-          <section class="card reflexe-history-card">
-            <div class="card-head">
-              <div class="reflexe-hist-head">
-                <svg><use href="#i-history"/></svg>
-                <h2 class="title-medium">Historique de mes conseils reçus</h2>
-              </div>
-              <span class="eyebrow" id="reflexe-hist-count">—</span>
-            </div>
-            <ul class="reflexe-hist-list" id="reflexe-history"></ul>
-          </section>
+          <!-- F · progression -->
+          <div class="rx-progress" id="reflexe-progress"></div>
+
         </div>
 
         <!-- VUE RESPONSABLE HSE -->
@@ -609,15 +554,6 @@ export const kioskMarkup = `
       <button type="button" class="switch" id="set-aware" role="switch" aria-checked="true" aria-label="Messages de sensibilisation"><i></i></button>
     </div>
     <button type="button" class="link set-fire" id="fire-aware">Afficher un message maintenant</button>
-
-    <a class="setting" href="/camera/index.html">
-      <span class="setting-ico"><svg><use href="#i-camera"/></svg></span>
-      <span class="setting-body">
-        <b>Calibration caméra</b>
-        <span>Détection du casque en direct · page séparée</span>
-      </span>
-      <svg class="setting-go"><use href="#i-arrow"/></svg>
-    </a>
 
     <a class="setting" href="/position/index.html">
       <span class="setting-ico"><svg><use href="#i-pin"/></svg></span>

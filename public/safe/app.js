@@ -101,12 +101,12 @@ const MODULES = {
 };
 
 const REFLEXE_CATS = [
-  { id:'epi',     label:'Équipements de protection (EPI)', icon:'🪖' },
-  { id:'machine', label:'Machines et équipements',         icon:'⚙️' },
-  { id:'manut',   label:'Manutention',                     icon:'📦' },
-  { id:'chute',   label:'Risques de chute',                icon:'⚠️' },
-  { id:'chim',    label:'Produits chimiques',              icon:'🧪' },
-  { id:'hygiene', label:'Hygiène et environnement',        icon:'💧' }
+  { id:'epi',     label:'Équipements de protection (EPI)', icon:'hard-hat' },
+  { id:'machine', label:'Machines et équipements',         icon:'cog' },
+  { id:'manut',   label:'Manutention',                     icon:'package' },
+  { id:'chute',   label:'Risques de chute',                icon:'triangle-alert' },
+  { id:'chim',    label:'Produits chimiques',              icon:'flask-conical' },
+  { id:'hygiene', label:'Hygiène et environnement',        icon:'droplets' }
 ];
 
 const REFLEXE_SEED_TIPS = [
@@ -299,7 +299,8 @@ function seed(){
     },
     fails:{
       '1042':{ count:3, byPpe:{ casque:2, gilet:1 } },
-      '1121':{ count:1, byPpe:{ chaussures:1 } }
+      '1121':{ count:1, byPpe:{ chaussures:1 } },
+      '1093':{ count:2, byPpe:{ gilet:1, casque:1 } }
     },
     formations:{
       '1077':{ module:'gilet', title:'Voir et être vu', score:2, total:2, at:'08:05' }
@@ -308,7 +309,10 @@ function seed(){
       { id:'S-014', cat:'Fuite / sol glissant', zone:'emb', sev:'Élevé', at:'09:12', status:'À traiter' },
       { id:'S-013', cat:'Palette mal rangée',   zone:'exp', sev:'Moyen', at:'08:40', status:'En cours'  },
       { id:'S-012', cat:'Câble dénudé',         zone:'mnt', sev:'Élevé', at:'07:55', status:'Traité'   },
-      { id:'S-011', cat:'Chariot sans avertisseur', zone:'exp', sev:'Faible', at:'07:20', status:'Traité' }
+      { id:'S-011', cat:'Chariot sans avertisseur', zone:'exp', sev:'Faible', at:'07:20', status:'Traité', doneAt:'08:15' },
+      { id:'S-010', cat:'Extincteur masqué',        zone:'fro', sev:'Moyen',  at:'06:50', status:'Traité',  doneAt:'07:30' },
+      { id:'S-009', cat:'Porte coupe-feu bloquée',  zone:'emb', sev:'Élevé',  at:'06:35', status:'En cours' },
+      { id:'S-008', cat:'Éclairage défaillant',     zone:'fro', sev:'Faible', at:'06:10', status:'Traité',  doneAt:'08:00' }
     ],
     reflexeTips: JSON.parse(JSON.stringify(REFLEXE_SEED_TIPS)),
     reflexeHistory:[
@@ -709,7 +713,7 @@ function syncNav(screenId){
 }
 
 /* ===================== navigation ===================== */
-const SCREENS = ['idle','checkin','scan','result','report','form','reflexe','dash'];
+const SCREENS = ['idle','checkin','scan','result','report','form','reflexe','dash','calib'];
 let current = 'idle';
 let scanTimers = [];
 let liveScanStream = null;
@@ -755,10 +759,49 @@ function syncZone(){
   $$('[data-zone-name]').forEach(el => { el.textContent = currentZone().name; });
 }
 
+/* la page détection s'ouvre dans la borne ; la quitter la décharge et coupe la caméra */
+const CALIB_CSS = `
+  .bar .icon-btn { display: none; }
+  body { background: radial-gradient(65% 45% at 15% 0%, rgba(96,165,250,.42), transparent 65%), linear-gradient(180deg, #edf5ff 0%, #d6e8fd 100%); }
+  .stage { background: radial-gradient(120% 95% at 50% 8%, #cfe2fd 0%, #a6c8f7 78%); }
+`;
+const CALIB_DARK_CSS = `
+  html { filter: invert(.93) hue-rotate(180deg); background: #f3f6fc; min-height: 100%; }
+  video { filter: invert(1) hue-rotate(180deg); }
+`;
+
+function styleCalib(){
+  const frame = $('#calib-frame');
+  const doc = frame && frame.contentDocument;
+  if(!doc || !doc.head) return;
+  let style = doc.getElementById('amq-embed');
+  if(!style){
+    style = doc.createElement('style');
+    style.id = 'amq-embed';
+    doc.head.appendChild(style);
+  }
+  style.textContent = CALIB_CSS + (document.documentElement.dataset.theme === 'dark' ? CALIB_DARK_CSS : '');
+}
+
+function syncCalib(open){
+  const frame = $('#calib-frame');
+  if(!frame) return;
+  if(open){
+    frame.onload = styleCalib;
+    frame.src = '/camera/index.html';
+  }else if(frame.getAttribute('src')){
+    frame.onload = null;
+    frame.removeAttribute('src');
+    frame.replaceWith(frame.cloneNode(false));
+  }
+}
+
 function go(id){
   clearScan();
   closeMobileSidebar();
   current = id;
+  document.documentElement.dataset.screen = id;
+  document.documentElement.dataset.skin = (id === 'reflexe' || id === 'report' || id === 'form') ? 'rx' : '';
   SCREENS.forEach(s => {
     const el = $('#s-' + s);
     if(el) el.classList.toggle('on', s === id);
@@ -767,6 +810,7 @@ function go(id){
   syncNav(id);
   if(id === 'idle') renderIdle();
   if(id === 'checkin') renderPeople();
+  syncCalib(id === 'calib');
   if(id === 'scan') startScan();
   if(id === 'dash') renderDash();
   if(id === 'report') renderReport();
@@ -780,7 +824,7 @@ let idleTimer;
 function resetIdleTimer(){
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if(current !== 'idle' && current !== 'scan') go('idle');
+    if(current !== 'idle' && current !== 'scan' && current !== 'calib') go('idle');
   }, 100000);
 }
 
@@ -893,28 +937,25 @@ function markTipRead(){
 }
 
 /* ===================== accueil ===================== */
+/* les graphiques sont en React (HomeDashboard.tsx) : on leur envoie les données à chaque ouverture */
 function renderIdle(){
   renderTipCard();
   syncZone();
-  const open = state.reports.filter(r => r.status !== 'Traité').length;
-  $('#kpi-inline').textContent =
-    `${state.stats.checks} contrôles · ${conformRate()} % conformes`;
-
-  const need = PEOPLE.filter(p => trainingStatus(p).state === 'need').length;
-
-  const feed = [
-    `<b>${state.stats.checks}</b> contrôles EPI aujourd’hui · <b>${conformRate()} %</b> conformes`,
-    open
-      ? `<b>${open}</b> signalement${open > 1 ? 's' : ''} en attente de traitement`
-      : 'Aucun signalement en attente',
-    need
-      ? `<b>${need}</b> ouvrier${need > 1 ? 's' : ''} en attente de formation`
-      : 'Aucune formation en attente',
-    state.zoneConf[state.zone] < 80
-      ? `Zone fragile : ${state.zoneConf[state.zone]} % de conformité cette semaine`
-      : `Bon réflexe : ${state.zoneConf[state.zone]} % de conformité cette semaine`
-  ];
-  $('#idle-feed').innerHTML = feed.map(t => `<li>${t}</li>`).join('');
+  const count = s => state.reports.filter(r => r.status === s).length;
+  const gaps = {};
+  Object.values(state.fails).forEach(f => Object.entries(f.byPpe || {}).forEach(([k, n]) => { gaps[k] = (gaps[k] || 0) + n; }));
+  window.__amaniqHome = {
+    checks: state.stats.checks,
+    conform: state.stats.conform,
+    rate: conformRate(),
+    reports: { todo: count('À traiter'), doing: count('En cours'), done: count('Traité') },
+    zones: ZONES.map(z => ({ name: z.name, rate: state.zoneConf[z.id], now: z.id === state.zone })),
+    formed: Object.keys(state.formations).length,
+    people: PEOPLE.length,
+    recent: state.reports.slice(0, 6).map(r => ({ id: r.id, cat: r.cat, zone: zoneName(r.zone), sev: r.sev, at: r.at, status: r.status })),
+    ppeGaps: Object.entries(gaps).map(([k, n]) => ({ name: PPE[k] || k, count: n })).sort((x, y) => y.count - x.count)
+  };
+  window.dispatchEvent(new CustomEvent('amaniq:home'));
 }
 
 /* ===================== identification ===================== */
@@ -1508,26 +1549,28 @@ function showFail(fails){
 /* ===================== signalement ===================== */
 let pick = { cat:null, sev:'Moyen' };
 
+const RX_CAT_ICO = { sol:['droplets','hygiene'], elec:['zap','chute'], machine:['cog','machine'], chim:['flask-conical','chim'], epi:['hard-hat','epi'], autre:['circle-help','manut'] };
+
 function renderReport(){
   pick = { cat:null, sev:'Moyen' };
   syncZone();
   $('#report-who').textContent = state.worker ? state.worker.name : 'Visiteur';
 
   $('#cats').innerHTML = CATS.map(c => `
-    <button class="cat" data-cat="${c.id}">${c.n}<span>${c.s}</span></button>`).join('');
+    <button class="rp-cat cat-${RX_CAT_ICO[c.id][1]}" data-cat="${c.id}"><span class="rx-inline-ico">${rxIco(RX_CAT_ICO[c.id][0])}</span>${c.n}<small>${c.s}</small></button>`).join('');
 
   $('#sev').innerHTML = SEV.map(s => `
-    <button class="${s.c}${s.id === 'Moyen' ? ' sel' : ''}" data-sev="${s.id}">${s.id}</button>`).join('');
+    <button class="${s.c}${s.id === 'Moyen' ? ' sel' : ''}" data-sev="${s.id}"><i></i>${s.id}</button>`).join('');
 }
 
 function selectCat(id){
   pick.cat = id;
-  $$('#cats .cat').forEach(b => b.classList.toggle('sel', b.dataset.cat === id));
+  $$('#cats [data-cat]').forEach(b => b.classList.toggle('sel', b.dataset.cat === id));
 }
 
 function selectSev(id){
   pick.sev = id;
-  $$('#sev button').forEach(b => b.classList.toggle('sel', b.dataset.sev === id));
+  $$('#sev [data-sev]').forEach(b => b.classList.toggle('sel', b.dataset.sev === id));
 }
 
 function sendReport(){
@@ -1586,7 +1629,7 @@ function trainingStatus(person){
 
 function openForm(id){
   const person = PEOPLE.find(p => p.id === id) || state.worker || PEOPLE[0];
-  formState = { worker:person, module:moduleFor(person), answers:{} };
+  formState = { worker:person, module:moduleFor(person), answers:{}, step:0 };
   state.worker = person;
   save();
   go('form');
@@ -1595,15 +1638,12 @@ function openForm(id){
 function renderForm(){
   if(!formState){
     const p = state.worker || PEOPLE[0];
-    formState = { worker:p, module:moduleFor(p), answers:{} };
+    formState = { worker:p, module:moduleFor(p), answers:{}, step:0 };
   }
   const { worker, module } = formState;
   const f = state.fails[worker.id];
   const done = state.formations[worker.id];
 
-  $('#form-title').textContent = module.title;
-  $('#form-video-text').textContent = module.video;
-  $('#form-why-text').textContent = module.why;
   $('#form-who').textContent = worker.name + ' · ' + worker.id;
   $('#form-why').textContent = done ? 'Déjà formé à ' + done.at
     : f && f.count >= TRAIN_AT ? f.count + ' non-conformités ce mois'
@@ -1611,18 +1651,66 @@ function renderForm(){
     : 'Prévention';
   $('#form-ppe').textContent = PPE[module.id];
   $('#form-count').textContent = module.quiz.length + ' questions';
-  renderQuiz();
+  renderFormStep();
 }
 
-function renderQuiz(){
-  const { module, answers } = formState;
-  $('#quiz').innerHTML = module.quiz.map((q, qi) => `
-    <div class="q">
-      <p class="q-txt"><b>${qi + 1}.</b> ${esc(q.q)}</p>
-      <div class="q-opts">
-        ${q.a.map((a, oi) => `<button class="q-opt${answers[qi] === oi ? ' sel' : ''}" data-q="${qi}" data-o="${oi}">${esc(a)}</button>`).join('')}
-      </div>
-    </div>`).join('');
+/* une étape à la fois : 0 = module (simulation), 1..n = questions du QCM */
+function renderFormStep(){
+  const { module, answers, step } = formState;
+  const n = module.quiz.length;
+
+  $('#fq-step').textContent = step === 0 ? module.title : 'Question ' + step + ' sur ' + n;
+  $('#fq-count').textContent = step === 0 ? 'QCM de ' + n + ' questions' : formAnsweredCount() + ' réponse' + (formAnsweredCount() > 1 ? 's' : '');
+  const pct = Math.round(step / n * 100);
+  $('#fq-fill').style.width = pct + '%';
+  $('#fq-bar').setAttribute('aria-valuenow', pct);
+
+  if(step === 0){
+    $('#fq-stage').innerHTML = `
+      <div class="fq-intro">
+        <h1 class="fq-title">${esc(module.title)}</h1>
+        <div class="sim-video">
+          <span class="sim-tag"><i class="rec"></i> Simulation</span>
+          <svg class="sim-worker"><use href="#i-worker"/></svg>
+          <span class="sim-impact"></span>
+          <p>${esc(module.video)}</p>
+        </div>
+        <p class="fq-why">${esc(module.why)}</p>
+      </div>`;
+  }else{
+    const q = module.quiz[step - 1];
+    $('#fq-stage').innerHTML = `
+      <div class="fq-q">
+        <h2 class="fq-qtext">${esc(q.q)}</h2>
+        <div class="fq-opts">
+          ${q.a.map((a, oi) => `<button class="fq-opt${answers[step - 1] === oi ? ' sel' : ''}" data-o="${oi}" aria-pressed="${answers[step - 1] === oi}"><span class="fq-letter">${'ABCD'[oi]}</span><span class="fq-opt-txt">${esc(a)}</span></button>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  $('#fq-prev').hidden = step === 0;
+  const next = $('#btn-quiz');
+  next.textContent = step === 0 ? 'Commencer le QCM' : step < n ? 'Question suivante' : 'Valider mes réponses';
+  next.disabled = step > 0 && answers[step - 1] == null;
+}
+
+function formAnsweredCount(){
+  return Object.keys(formState.answers).length;
+}
+
+function formNext(){
+  if(!formState) return;
+  const n = formState.module.quiz.length;
+  if(formState.step === 0){ formState.step = 1; renderFormStep(); return; }
+  if(formState.answers[formState.step - 1] == null){ toast('Choisissez une réponse', 'warn'); return; }
+  if(formState.step < n){ formState.step += 1; renderFormStep(); return; }
+  submitQuiz();
+}
+
+function formPrev(){
+  if(!formState || formState.step === 0) return;
+  formState.step -= 1;
+  renderFormStep();
 }
 
 function submitQuiz(){
@@ -1643,16 +1731,30 @@ function submitQuiz(){
 }
 
 function showFormResult(pass, ok, total){
-  const { worker, module } = formState;
-  $('#result').className = 'result ' + (pass ? 'pass' : 'fail');
+  const { worker, module, answers } = formState;
+  const pct = Math.round(ok / total * 100);
+  const recap = module.quiz.map((q, i) => {
+    const good = answers[i] === q.ok;
+    return `<li class="fr-item ${good ? 'good' : 'bad'}">
+      <span class="fr-mark"><svg><use href="#${good ? 'i-check' : 'i-x'}"/></svg></span>
+      <span class="fr-txt">
+        <span class="fr-q">${esc(q.q)}</span>
+        ${good ? '' : `<span class="fr-a">Bonne réponse : ${esc(q.a[q.ok])}</span>`}
+      </span>
+    </li>`;
+  }).join('');
+
+  $('#result').className = 'result form-result ' + (pass ? 'pass' : 'fail');
   $('#result').innerHTML = `
-    <div class="badge-ico"><svg><use href="#${pass ? 'i-check' : 'i-x'}"/></svg></div>
-    <p class="eyebrow">${pass ? 'Formation validée' : 'QCM à revoir'} · ${nowTime()}</p>
+    <div class="fr-ring" style="--p:${pct}" role="img" aria-label="${ok} bonnes réponses sur ${total}">
+      <b>${ok}<small>/${total}</small></b>
+    </div>
+    <p class="fr-status">${pass ? 'Formation validée' : 'QCM à revoir'} · ${nowTime()}</p>
     <h1>${pass ? 'Module terminé' : 'Pas encore'}</h1>
     <p class="muted">${esc(worker.name)} · ${esc(module.title)}</p>
-    <div class="score-ring">${ok}<span>/${total}</span></div>
+    <ul class="fr-recap">${recap}</ul>
     ${pass
-      ? `<div class="pts">+50 points</div><p class="muted small">La formation est enregistrée. Le responsable HSE la voit dans le pilotage.</p>`
+      ? `<div class="fr-pts">+50 points</div><p class="muted small">La formation est enregistrée. Le responsable HSE la voit dans le pilotage.</p>`
       : `<p class="muted small">Il faut ${Math.ceil(total * 0.66)} bonnes réponses. Relisez le module et réessayez.</p>`}
     <div class="actions">
       ${pass
@@ -1664,21 +1766,120 @@ function showFormResult(pass, ok, total){
     $('#btn-done').onclick = () => go('idle');
     $('#btn-dash2').onclick = () => go('dash');
   }else{
-    $('#btn-again').onclick = () => { formState.answers = {}; go('form'); };
+    $('#btn-again').onclick = () => { formState.answers = {}; formState.step = 0; go('form'); };
     $('#btn-quit2').onclick = () => go('idle');
   }
 }
 
-/* ===================== Réflexe Sécurité ===================== */
+/* ===================== Réflexe Sécurité (v2 · design système Accueil) ===================== */
 let reflexeCatFilter = 'all';
 let reflexeMode = 'collab';
+let reflexeSel = null;            /* réponse choisie avant validation */
+const reflexeOpen = new Set();    /* conseils dépliés ("Lire la suite") */
 
 const todayKey = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 const reflexeCatInfo = id => REFLEXE_CATS.find(c => c.id === id) || REFLEXE_CATS[0];
+
+/* petit traducteur local pour les nouveaux libellés (le reste passe par SafeI18n) */
+const rxT = (fr, en) => (/^en/i.test(uiLocale()) ? en : fr);
+
+/* icônes Lucide inline (mêmes tracés que lucide-react) */
+const RX_ICONS = {
+  'circle-help':'<circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" />',
+  'siren':'<path d="M7 18v-6a5 5 0 1 1 10 0v6" /><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" /><path d="M21 12h1" /><path d="M18.5 4.5 18 5" /><path d="M2 12h1" /><path d="M12 2v1" /><path d="m4.929 4.929.707.707" /><path d="M12 12v6" />',
+  'send':'<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" />',
+  'droplets':'<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z" /><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" />',
+  'zap':'<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />',
+  'shield-check':'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" />',
+  'hard-hat':'<path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5" /><path d="M14 6a6 6 0 0 1 6 6v3" /><path d="M4 15v-3a6 6 0 0 1 6-6" /><rect x="2" y="15" width="20" height="4" rx="1" />',
+  'cog':'<path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" /><path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" /><path d="M12 2v2" /><path d="M12 22v-2" /><path d="m17 20.66-1-1.73" /><path d="M11 10.27 7 3.34" /><path d="m20.66 17-1.73-1" /><path d="m3.34 7 1.73 1" /><path d="M14 12h8" /><path d="M2 12h2" /><path d="m20.66 7-1.73 1" /><path d="m3.34 17 1.73-1" /><path d="m17 3.34-1 1.73" /><path d="m11 13.73-4 6.93" />',
+  'package':'<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" /><path d="m7.5 4.27 9 5.15" />',
+  'triangle-alert':'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" />',
+  'droplets':'<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z" /><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" />',
+  'flask-conical':'<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /><path d="M6.453 15h11.094" /><path d="M8.5 2h7" />',
+  'clipboard-check':'<rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" />',
+  'graduation-cap':'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /><path d="M22 10v6" /><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />',
+  'circle-check-big':'<path d="M21.801 10A10 10 0 1 1 17 3.335" /><path d="m9 11 3 3L22 4" />',
+  'circle-x':'<circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" />',
+  'check':'<path d="M20 6 9 17l-5-5" />',
+  'calendar-days':'<path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="M8 14h.01" /><path d="M12 14h.01" /><path d="M16 14h.01" /><path d="M8 18h.01" /><path d="M12 18h.01" /><path d="M16 18h.01" />',
+  'map-pin':'<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" />',
+  'sun':'<circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />',
+  'moon':'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />',
+  'trophy':'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />',
+  'flame':'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />',
+  'target':'<circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" />',
+  'sparkles':'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" />',
+  'award':'<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" /><circle cx="12" cy="8" r="6" />',
+  'history':'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" />',
+  'badge-check':'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" /><path d="m9 12 2 2 4-4" />',
+  'arrow-right':'<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />',
+  'chevron-down':'<path d="m6 9 6 6 6-6" />',
+  'lightbulb':'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" />',
+  'book-open-check':'<path d="M12 21V7" /><path d="m16 12 2 2 4-4" /><path d="M22 6V4a1 1 0 0 0-1-1h-5a4 4 0 0 0-4 4 4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6a1 1 0 0 0 1-1v-1.3" />',
+  'user-round':'<circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" />',
+  'zap':'<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />',
+  'trending-up':'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /><polyline points="16 7 22 7 22 13" />',
+};
+
+const rxIco = (name, cls) =>
+  `<svg class="rx-i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RX_ICONS[name] || ''}</svg>`;
+const REDUCED_MOTION = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------- thème clair / sombre ---------- */
+const RX_THEME_KEY = 'amaniq-theme';
+function rxGetTheme(){
+  try{ return localStorage.getItem(RX_THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; }
+}
+function rxApplyTheme(t){
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem(RX_THEME_KEY, t); }catch(e){}
+  const ico = $('#amq-theme-ico');
+  if(ico) ico.innerHTML = rxIco(t === 'dark' ? 'sun' : 'moon');
+  const btn = $('#amq-theme');
+  if(btn) btn.setAttribute('aria-label', t === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre');
+}
+document.documentElement.dataset.theme = rxGetTheme();
+
+/* ---------- compteur animé ---------- */
+function rxCountUp(root){
+  $$('[data-rx-count]', root).forEach(el => {
+    const to = Number(el.dataset.rxCount) || 0;
+    if(REDUCED_MOTION() || to === 0){ el.textContent = to; return; }
+    const t0 = performance.now();
+    const run = now => {
+      const p = Math.min(1, (now - t0) / 900);
+      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+      if(p < 1) requestAnimationFrame(run);
+    };
+    requestAnimationFrame(run);
+  });
+}
+
+/* données de démonstration : 6 jours passés pour remplir la progression */
+function seedReflexeDemo(){
+  if(state.reflexeSeeded) return;
+  state.reflexeSeeded = true;
+  const z = ZONES[0].id;
+  const pat = [1,1,1,1,0,1];
+  for(let i = 1; i <= 6; i++){
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = dayKey(d);
+    PEOPLE.forEach((p, pi) => {
+      if(pat[(i + pi) % 6]) state.reflexeAckByDate[`${k}:${p.id}:${z}`] = 'rx-' + (1 + (i + pi) % 8);
+    });
+    if(i !== 5){
+      const q = selectDailyQuiz(k);
+      state.reflexeQuizByDate[k] = (i === 3) ? (q.ok + 1) % q.options.length : q.ok;
+    }
+  }
+  save();
+}
 
 function ensureReflexeState(){
   if(!Array.isArray(state.reflexeTips) || !state.reflexeTips.length){
@@ -1687,6 +1888,7 @@ function ensureReflexeState(){
   if(!Array.isArray(state.reflexeHistory)) state.reflexeHistory = [];
   if(!state.reflexeAckByDate) state.reflexeAckByDate = {};
   if(!state.reflexeQuizByDate) state.reflexeQuizByDate = {};
+  seedReflexeDemo();
 }
 
 function activeReflexeWorker(){
@@ -1745,6 +1947,9 @@ function selectDailyQuiz(dateStr){
 function renderReflexe(){
   ensureReflexeState();
   tick();
+  syncZone();
+  $$('[data-rx-ico]').forEach(el => { el.innerHTML = rxIco(el.dataset.rxIco); });
+  rxApplyTheme(rxGetTheme());
 
   const sel = $('#reflexe-worker-select');
   const w = activeReflexeWorker();
@@ -1769,9 +1974,10 @@ function renderReflexe(){
   renderReflexeDaily(w);
   renderReflexeQuiz();
   renderReflexeLibrary();
-  renderReflexeHistory();
+  renderReflexeProgress();
 }
 
+/* ---------- B · conseil du jour ---------- */
 function renderReflexeDaily(w){
   const z = currentZone();
   const key = todayKey();
@@ -1780,24 +1986,23 @@ function renderReflexeDaily(w){
   const cat = reflexeCatInfo(tip.cat);
   const acked = !!state.reflexeAckByDate[ackKey];
 
+  $('#reflexe-daily-card').className = `rx-card rx-daily cat-${cat.id}`;
   $('#reflexe-daily-card').innerHTML = `
-    <div class="reflexe-daily-top">
-      <div>
-        <p class="eyebrow">Le conseil du jour · ${esc(w.name)}</p>
-        <div class="reflexe-badges" style="margin-top:8px">
-          <span class="reflexe-badge">${cat.icon} ${esc(cat.label)}</span>
-          <span class="reflexe-badge zone">${esc(z.name)} · ${esc(w.team)}</span>
+    <div class="rx-daily-top">
+      <div class="rx-daily-meta">
+        <div class="rx-badges">
+          <span class="rx-pill cat">${rxIco(cat.icon)}${esc(cat.label)}</span>
         </div>
       </div>
-      <span class="reflexe-picto" aria-hidden="true">${cat.icon}</span>
+      <span class="rx-picto" aria-hidden="true">${rxIco(cat.icon)}</span>
     </div>
-    <h2 class="reflexe-daily-title">${esc(tip.title)}</h2>
-    <p class="reflexe-daily-body">${esc(tip.body)}</p>
-    <div class="reflexe-daily-foot">
-      <button class="btn btn-primary${acked ? ' reflexe-ack-done' : ''}" id="btn-reflexe-ack" ${acked ? 'disabled' : ''}>
-        <svg><use href="#i-check"/></svg> ${acked ? 'Compris · +15 points' : 'J’ai compris'}
+    <h2 class="rx-daily-title">${esc(tip.title)}</h2>
+    <p class="rx-daily-body">${esc(tip.body)}</p>
+    <div class="rx-daily-foot">
+      <button class="rx-btn primary lg${acked ? ' done' : ''}" id="btn-reflexe-ack" ${acked ? 'disabled' : ''}>
+        ${rxIco(acked ? 'circle-check-big' : 'check')}<span>${acked ? 'Compris · +15 points' : 'J’ai compris'}</span>
       </button>
-      <span class="reflexe-ai-note">Adapté à votre poste · contenu validé HSE</span>
+      <span class="rx-hse">${rxIco('badge-check')}Validé HSE</span>
     </div>`;
 
   const btn = $('#btn-reflexe-ack');
@@ -1815,59 +2020,90 @@ function renderReflexeDaily(w){
       addPoints(w, 15);
       save();
       renderReflexeDaily(w);
-      renderReflexeHistory();
+      renderReflexeProgress();
       toast('Réflexe validé · +15 points ajoutés', 'ok');
     };
   }
 }
 
+/* ---------- C · quiz interactif ---------- */
 function renderReflexeQuiz(){
   const key = todayKey();
   const q = selectDailyQuiz(key);
   const answered = state.reflexeQuizByDate[key];
   const hasAnswer = answered !== undefined && answered !== null;
   const isOk = hasAnswer && answered === q.ok;
+  const picked = hasAnswer ? answered : reflexeSel;
 
   $('#reflexe-quiz-card').innerHTML = `
-    <div>
-      <p class="eyebrow">Mini-défi sécurité du jour</p>
-      <h2 class="reflexe-quiz-q" style="margin-top:8px">${esc(q.q)}</h2>
+    <div class="rx-quiz-head">
+      <span class="rx-step">Quiz</span>
+      <span class="rx-quiz-ico" aria-hidden="true">${rxIco(hasAnswer ? (isOk ? 'trophy' : 'lightbulb') : 'target')}</span>
     </div>
-    <div class="reflexe-quiz-opts">
+    <h2 class="rx-quiz-q">${esc(q.q)}</h2>
+    <div class="rx-opts" role="radiogroup" aria-label="${esc(q.q)}">
       ${q.options.map((opt, idx) => {
-        let cls = 'reflexe-qopt';
+        let cls = 'rx-opt';
+        let state_ico = '';
         if(hasAnswer){
-          if(idx === q.ok) cls += ' ok';
-          else if(idx === answered) cls += ' bad';
+          if(idx === q.ok){ cls += ' ok'; state_ico = rxIco('circle-check-big'); }
+          else if(idx === answered){ cls += ' bad'; state_ico = rxIco('circle-x'); }
+          else cls += ' dim';
+        }else if(picked === idx){
+          cls += ' sel';
         }
-        return `<button class="${cls}" data-rq="${idx}" ${hasAnswer ? 'disabled' : ''}>${esc(opt)}</button>`;
+        return `<button type="button" class="${cls}" data-rq="${idx}" role="radio" aria-checked="${picked === idx}" ${hasAnswer ? 'disabled' : ''}>
+          <span class="rx-letter">${'ABCD'[idx]}</span>
+          <span class="rx-opt-t">${esc(opt)}</span>
+          <span class="rx-opt-s">${state_ico}</span>
+        </button>`;
       }).join('')}
     </div>
     ${hasAnswer
-      ? `<div class="reflexe-quiz-exp ${isOk ? 'ok' : 'bad'}"><b>${isOk ? 'Bravo ! +10 points · ' : 'À retenir : '}</b>${esc(q.exp)}</div>`
-      : '<p class="body-text small">Choisissez la bonne réaction pour gagner +10 points.</p>'}`;
+      ? `<div class="rx-feedback ${isOk ? 'ok' : 'bad'}" role="status">
+          <span class="rx-fb-ico">${rxIco(isOk ? 'circle-check-big' : 'lightbulb')}</span>
+          <div class="rx-fb-txt">
+            <b>${isOk ? rxT('Bonne réponse', 'Correct answer') : rxT('À retenir', 'Keep in mind')}</b>
+            <p>${esc(q.exp)}</p>
+          </div>
+          <span class="rx-pts${isOk ? '' : ' none'}">${isOk ? '+10 points' : '0 point'}</span>
+        </div>`
+      : `<div class="rx-quiz-foot">
+          <span class="rx-pts none">+10 pts</span>
+          <button type="button" class="rx-btn primary" id="rx-quiz-submit" ${picked === null ? 'disabled' : ''}>${rxIco('check')}<span>${rxT('Valider ma réponse', 'Submit answer')}</span></button>
+        </div>`}`;
 
   if(!hasAnswer){
     $$('#reflexe-quiz-card [data-rq]').forEach(btn => {
       btn.onclick = () => {
-        const idx = Number(btn.dataset.rq);
-        state.reflexeQuizByDate[key] = idx;
-        if(idx === q.ok) addPoints(activeReflexeWorker(), 10);
-        save();
+        reflexeSel = Number(btn.dataset.rq);
         renderReflexeQuiz();
       };
     });
+    const submit = $('#rx-quiz-submit');
+    if(submit){
+      submit.onclick = () => {
+        if(reflexeSel === null) return;
+        state.reflexeQuizByDate[key] = reflexeSel;
+        if(reflexeSel === q.ok) addPoints(activeReflexeWorker(), 10);
+        reflexeSel = null;
+        save();
+        renderReflexeQuiz();
+        renderReflexeProgress();
+      };
+    }
   }
 }
 
+/* ---------- D + E · connaissances et bibliothèque ---------- */
 function renderReflexeLibrary(){
   ensureReflexeState();
   const validated = state.reflexeTips.filter(t => t.validated);
   $('#reflexe-cats').innerHTML =
-    `<button class="reflexe-cat-pill${reflexeCatFilter === 'all' ? ' active' : ''}" data-rcat="all">Toutes (${validated.length})</button>` +
+    `<button class="rx-filter${reflexeCatFilter === 'all' ? ' on' : ''}" data-rcat="all" role="tab" aria-selected="${reflexeCatFilter === 'all'}">${rxIco('shield-check')}<span>Toutes (${validated.length})</span></button>` +
     REFLEXE_CATS.map(c => {
       const n = validated.filter(t => t.cat === c.id).length;
-      return `<button class="reflexe-cat-pill${reflexeCatFilter === c.id ? ' active' : ''}" data-rcat="${c.id}">${c.icon} ${esc(c.label)} (${n})</button>`;
+      return `<button class="rx-filter cat-${c.id}${reflexeCatFilter === c.id ? ' on' : ''}" data-rcat="${c.id}" role="tab" aria-selected="${reflexeCatFilter === c.id}">${rxIco(c.icon)}<span>${esc(c.label)} (${n})</span></button>`;
     }).join('');
 
   const list = reflexeCatFilter === 'all'
@@ -1875,21 +2111,26 @@ function renderReflexeLibrary(){
     : validated.filter(t => t.cat === reflexeCatFilter);
 
   $('#reflexe-lib-count').textContent = `${list.length} conseil${list.length > 1 ? 's' : ''} validé${list.length > 1 ? 's' : ''}`;
-  $('#reflexe-library').innerHTML = list.map(t => {
+  $('#reflexe-library').innerHTML = list.map((t, i) => {
     const cat = reflexeCatInfo(t.cat);
+    const open = reflexeOpen.has(t.id);
     const zoneLabel = !t.zones || t.zones.includes('all')
       ? 'Toutes zones'
       : t.zones.map(zoneName).join(', ');
-    return `<article class="reflexe-tip-item">
-      <div class="reflexe-tip-head">
-        <span class="reflexe-tip-cat">${cat.icon} ${esc(cat.label)}</span>
-        <span class="tag done">Validé HSE</span>
+    return `<article class="rx-tip cat-${cat.id}${open ? ' open' : ''}" style="--d:${Math.min(i, 8) * 45}ms">
+      <div class="rx-tip-head">
+        <span class="rx-tip-ico">${rxIco(cat.icon)}</span>
+        <span class="rx-tip-cat">${esc(cat.label)}</span>
       </div>
-      <h3 class="reflexe-tip-title">${esc(t.title)}</h3>
-      <p class="reflexe-tip-body">${esc(t.body)}</p>
-      <div class="reflexe-tip-meta">Zones : ${esc(zoneLabel)}</div>
+      <span class="rx-badge-ok">${rxIco('badge-check')}Validé HSE</span>
+      <h3 class="rx-tip-title">${esc(t.title)}</h3>
+      <p class="rx-tip-body">${esc(t.body)}</p>
+      <div class="rx-tip-foot">
+        <span></span>
+        <button type="button" class="rx-more" data-rtip="${esc(t.id)}" aria-expanded="${open}">${open ? rxT('Réduire', 'Show less') : rxT('Lire la suite', 'Read more')}${rxIco('chevron-down')}</button>
+      </div>
     </article>`;
-  }).join('') || '<p class="body-text">Aucun conseil validé dans cette catégorie.</p>';
+  }).join('') || `<p class="rx-empty">${rxIco('shield-check')}Aucun conseil validé dans cette catégorie.</p>`;
 
   $$('#reflexe-cats [data-rcat]').forEach(btn => {
     btn.onclick = () => {
@@ -1897,22 +2138,124 @@ function renderReflexeLibrary(){
       renderReflexeLibrary();
     };
   });
+  $$('#reflexe-library [data-rtip]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.rtip;
+      if(reflexeOpen.has(id)) reflexeOpen.delete(id); else reflexeOpen.add(id);
+      const card = btn.closest('.rx-tip');
+      const now = reflexeOpen.has(id);
+      card.classList.toggle('open', now);
+      btn.setAttribute('aria-expanded', now ? 'true' : 'false');
+      btn.firstChild.textContent = now ? rxT('Réduire', 'Show less') : rxT('Lire la suite', 'Read more');
+    };
+  });
+}
+
+/* ---------- F · progression de sensibilisation ---------- */
+function rxProgressData(w){
+  ensureReflexeState();
+  const ackDates = new Set(Object.keys(state.reflexeAckByDate).filter(k => k.split(':')[1] === w.id).map(k => k.split(':')[0]));
+  const days = [];
+  for(let i = 6; i >= 0; i--){
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = dayKey(d);
+    const qa = state.reflexeQuizByDate[k];
+    const answered = qa !== undefined && qa !== null;
+    days.push({
+      key:k,
+      label:d.toLocaleDateString(uiLocale(), { weekday:'short' }).replace('.', '').slice(0, 3),
+      tip:ackDates.has(k),
+      quiz:answered,
+      quizOk:answered && qa === selectDailyQuiz(k).ok,
+      today:i === 0
+    });
+  }
+  const quizKeys = Object.keys(state.reflexeQuizByDate).filter(k => state.reflexeQuizByDate[k] !== null && state.reflexeQuizByDate[k] !== undefined);
+  const quizOk = quizKeys.filter(k => state.reflexeQuizByDate[k] === selectDailyQuiz(k).ok).length;
+  const weekActive = days.filter(d => d.tip || d.quiz).length;
+  let streak = 0;
+  for(let i = days.length - 1; i >= 0; i--){
+    if(days[i].tip || days[i].quiz) streak++;
+    else if(i === days.length - 1) continue;   /* aujourd'hui pas encore fait : la série reste en vie */
+    else break;
+  }
+  const pts = (state.scores[w.id] && state.scores[w.id].pts) || 0;
+  return {
+    days, streak, weekActive, pts,
+    tips:ackDates.size,
+    weekTips:days.filter(d => d.tip).length,
+    quizDone:quizKeys.length,
+    quizOk,
+    rate:quizKeys.length ? Math.round(quizOk / quizKeys.length * 100) : 0,
+    reflexePts:ackDates.size * 15 + quizOk * 10
+  };
+}
+
+function renderReflexeProgress(){
+  const w = activeReflexeWorker();
+  const p = rxProgressData(w);
+  const R = 46;
+  const C = 2 * Math.PI * R;
+  const off = C * (1 - p.weekActive / 7);
+
+  const stats = [
+    { ico:'clipboard-check', cls:'blue', label:'Conseils lus', v:p.tips, sub:`${p.weekTips} ${rxT('cette semaine', 'this week')}` },
+    { ico:'graduation-cap', cls:'sky', label:rxT('Résultats du quiz', 'Quiz results'), v:p.quizOk, of:p.quizDone, sub:`${rxT('Réussite', 'Success')} ${p.rate} %` },
+    { ico:'trophy', cls:'teal', label:rxT('Points gagnés', 'Points earned'), v:p.pts, sub:`${p.reflexePts} ${rxT('points Réflexe', 'Reflex points')}` },
+    { ico:'flame', cls:'warn', label:rxT('Série en cours', 'Current streak'), v:p.streak, unit:rxT(p.streak > 1 ? 'jours' : 'jour', p.streak > 1 ? 'days' : 'day'), sub:rxT('jours consécutifs actifs', 'consecutive active days') }
+  ];
+
+  $('#reflexe-progress').innerHTML = `
+    <div class="rx-stats">
+      ${stats.map((s, i) => `<article class="rx-card rx-stat ${s.cls}" style="--d:${i * 60}ms">
+        <header><span class="rx-kico">${rxIco(s.ico)}</span><h3>${esc(s.label)}</h3></header>
+        <div class="rx-kval"><b data-rx-count="${s.v}">${s.v}</b>${s.of !== undefined ? `<span> / ${s.of}</span>` : ''}${s.unit ? `<span> ${esc(s.unit)}</span>` : ''}</div>
+      </article>`).join('')}
+    </div>
+    <article class="rx-card rx-week" style="--d:240ms">
+      <div class="rx-card-head">
+        <h3 class="rx-title-m" style="margin:0!important">${rxT('Semaine', 'Week')}</h3>
+        <span class="rx-legend"><i class="tip"></i>${rxT('Conseil lu', 'Tip read')}<i class="quiz"></i>${rxT('Quiz réussi', 'Quiz passed')}</span>
+      </div>
+      <div class="rx-week-body">
+        <div class="rx-ring" role="img" aria-label="${p.weekActive} / 7">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="trk" cx="60" cy="60" r="${R}"></circle>
+            <circle class="val" cx="60" cy="60" r="${R}" stroke-dasharray="${C.toFixed(1)}" style="--c:${C.toFixed(1)};--o:${off.toFixed(1)}"></circle>
+          </svg>
+          <div><b data-rx-count="${p.weekActive}">${p.weekActive}</b><span>/ 7</span></div>
+        </div>
+        <div class="rx-bars" role="img" aria-label="${rxT('Activité des 7 derniers jours', 'Activity over the last 7 days')}">
+          ${p.days.map((d, i) => `<div class="rx-day${d.today ? ' today' : ''}">
+            <div class="rx-col">
+              <i class="seg quiz${d.quizOk ? ' on' : ''}" style="--i:${i}"></i>
+              <i class="seg tip${d.tip ? ' on' : ''}" style="--i:${i}"></i>
+            </div>
+            <span>${esc(d.label)}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </article>`;
+  rxCountUp($('#reflexe-progress'));
 }
 
 function renderReflexeHistory(){
+  if(!$('#reflexe-history')) return;
   ensureReflexeState();
   const hist = state.reflexeHistory;
   $('#reflexe-hist-count').textContent = `${hist.length} reçu${hist.length > 1 ? 's' : ''}`;
   $('#reflexe-history').innerHTML = hist.map(h => {
     const cat = reflexeCatInfo(h.cat);
-    return `<li class="reflexe-hist-item">
-      <span class="t-main">
-        <span class="t-cat">${cat.icon} ${esc(h.title)}</span>
-        <span class="t-sub">${esc(cat.label)} · ${esc(zoneName(h.zone))} · ${esc(h.date)}</span>
+    return `<li class="rx-hist-item cat-${cat.id}">
+      <span class="rx-tip-ico">${rxIco(cat.icon)}</span>
+      <span class="rx-hist-main">
+        <b>${esc(h.title)}</b>
+        <small>${esc(cat.label)} · ${esc(zoneName(h.zone))} · ${esc(h.date)}</small>
       </span>
-      <span class="tag done">Compris</span>
+      <span class="rx-badge-ok">${rxIco('check')}Compris</span>
     </li>`;
-  }).join('') || '<li class="body-text">Aucun conseil consulté pour le moment.</li>';
+  }).join('') || `<li class="rx-empty">${rxIco('history')}Aucun conseil consulté pour le moment.</li>`;
 }
 
 function renderReflexeHse(){
@@ -1944,7 +2287,7 @@ function renderReflexeHse(){
     const pLbl = !t.postes || t.postes.includes('all') ? 'Tous postes' : t.postes.join(', ');
     return `<li class="hse-tip-row">
       <div class="hse-tip-info">
-        <b>${cat.icon} ${esc(t.title)}</b>
+        <b><span class="rx-inline-ico cat-${cat.id}">${rxIco(cat.icon)}</span>${esc(t.title)}</b>
         <p>${esc(t.body)}</p>
         <span>${esc(cat.label)} · ${esc(zLbl)} · ${esc(pLbl)}</span>
       </div>
@@ -2156,25 +2499,28 @@ function wire(){
     };
   });
   $('#nav-demo').onclick = openDemo;
+  if($('#demo-calib')) $('#demo-calib').onclick = e => { e.preventDefault(); closeDemo(); go('calib'); };
 
-  $('#btn-start').onclick  = () => go('checkin');
   $('#btn-quick-scan').onclick = () => { state.worker = null; go('scan'); };
-  $('#btn-report').onclick = () => go('report');
-  $('#btn-dash').onclick   = () => go('dash');
-  $('#btn-form').onclick   = () => openForm(state.worker && state.worker.id);
 
   $('#btn-scan-validate').onclick = finishCurrentScan;
   $('#btn-scan-retry').onclick = () => startScan();
   $('#btn-scan-sim').onclick = simulateScan;
 
-  $('#quiz').addEventListener('click', e => {
-    const b = e.target.closest('[data-q]');
-    if(!b || !formState) return;
-    formState.answers[b.dataset.q] = Number(b.dataset.o);
-    $$('#quiz .q').forEach((q, qi) =>
-      $$('.q-opt', q).forEach(o => o.classList.toggle('sel', formState.answers[qi] === Number(o.dataset.o))));
+  $('#fq-stage').addEventListener('click', e => {
+    const b = e.target.closest('.fq-opt');
+    if(!b || !formState || formState.step === 0) return;
+    formState.answers[formState.step - 1] = Number(b.dataset.o);
+    $$('#fq-stage .fq-opt').forEach(o => {
+      const on = Number(o.dataset.o) === formState.answers[formState.step - 1];
+      o.classList.toggle('sel', on);
+      o.setAttribute('aria-pressed', on);
+    });
+    $('#btn-quiz').disabled = false;
+    $('#fq-count').textContent = formAnsweredCount() + ' réponse' + (formAnsweredCount() > 1 ? 's' : '');
   });
-  $('#btn-quiz').onclick = submitQuiz;
+  $('#btn-quiz').onclick = formNext;
+  $('#fq-prev').onclick = formPrev;
 
   $('#tickets').addEventListener('click', e => {
     const done = e.target.closest('[data-done]');
@@ -2206,6 +2552,8 @@ function wire(){
     if(p){ state.worker = p; save(); renderReflexe(); }
   };
 
+  $('#amq-theme').onclick = () => { rxApplyTheme(rxGetTheme() === 'dark' ? 'light' : 'dark'); styleCalib(); };
+  rxApplyTheme(rxGetTheme());
   $('#tab-reflexe-collab').onclick = () => { reflexeMode = 'collab'; renderReflexe(); };
   $('#tab-reflexe-hse').onclick = () => { reflexeMode = 'hse'; renderReflexe(); };
   $('#hse-tip-cancel').onclick = resetHseForm;
@@ -2301,7 +2649,6 @@ function wire(){
 
   $$('[data-back]').forEach(b => { b.onclick = () => go('idle'); });
 
-  $('#btn-demo').onclick  = openDemo;
   $('#demo-close').onclick = closeDemo;
 
   $('#set-aware').onclick = () => {
@@ -2408,6 +2755,8 @@ const clockInterval = setInterval(tick, 15000);
 keepAwake();
 
 window.__safeCleanup = function(){
+  delete document.documentElement.dataset.screen;
+  delete document.documentElement.dataset.skin;
   if(window.__safeSidebarWavesCleanup) window.__safeSidebarWavesCleanup();
   clearInterval(clockInterval);
   clearTimeout(idleTimer);
