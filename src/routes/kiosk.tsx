@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { kioskMarkup } from "../lib/kiosk-markup";
+import { HomeDashboard } from "../components/amaniq/HomeDashboard";
 
 export const Route = createFileRoute("/kiosk")({
   head: () => ({
@@ -55,5 +56,11 @@ function Index() {
       scripts.forEach((s) => s.remove());
     };
   }, []);
-  return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: kioskMarkup }} />;
+  return (
+    <>
+      <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: kioskMarkup }} />
+      {/* les effets des enfants passent avant celui du parent : l'écoute est prête avant app.js */}
+      <HomeDashboard />
+    </>
+  );
 }

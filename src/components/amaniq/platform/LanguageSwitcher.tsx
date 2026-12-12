@@ -1,68 +1,98 @@
-import { Globe } from "lucide-react";
+import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { setAppLanguage, type AppLanguage } from "@/i18n";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-const LANGUAGES: { code: AppLanguage; label: string }[] = [
-  { code: "fr", label: "FR" },
-  { code: "en", label: "EN" },
-  { code: "ar", label: "AR" },
+type LanguageOption = {
+  code: AppLanguage;
+  label: string;
+  flagUrl: string; // On utilise une URL d'image au lieu de l'emoji
+};
+
+const DEFAULT_LANGUAGE: LanguageOption = {
+  code: "fr",
+  label: "Français",
+  flagUrl: "https://flagcdn.com/w40/fr.png",
+};
+
+const LANGUAGES: LanguageOption[] = [
+  DEFAULT_LANGUAGE,
+  { code: "en", label: "English", flagUrl: "https://flagcdn.com/w40/gb.png" },
+  { code: "ar", label: "العربية", flagUrl: "https://flagcdn.com/w40/ma.png" },
 ];
 
 export function LanguageSwitcher({
   variant = "light",
-  compact = false,
   className,
 }: {
   variant?: "light" | "sidebar";
-  compact?: boolean;
   className?: string;
 }) {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
+
   const current = ((i18n.language || "fr").slice(0, 2) as AppLanguage) || "fr";
 
+  const activeLanguage: LanguageOption =
+    LANGUAGES.find((language) => language.code === current) ?? DEFAULT_LANGUAGE;
+
   return (
-    <div
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full p-1",
-        variant === "sidebar"
-          ? "border border-white/15 bg-white/10 backdrop-blur-md"
-          : "border border-[#DCE6F5] bg-[#F3F7FC]",
-        className,
-      )}
-      role="group"
-      aria-label="Language selector"
-    >
-      {!compact && (
-        <Globe
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`${t("settings.languageTitle")}: ${activeLanguage.label}`}
+          title={t("settings.languageTitle")}
           className={cn(
-            "ms-1.5 size-3.5 shrink-0",
-            variant === "sidebar" ? "text-[#93C5FD]" : "text-[#2463D3]",
+            "inline-flex size-10 items-center justify-center overflow-hidden rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+            variant === "sidebar"
+              ? "border border-white/15 bg-white/10 text-white hover:bg-white/20"
+              : "border border-[#DCE6F5] bg-[#F3F7FC] text-[#2463D3] hover:bg-[#EAF3FF]",
+            className,
           )}
-        />
-      )}
-      {LANGUAGES.map((l) => {
-        const active = current === l.code;
-        return (
-          <button
-            key={l.code}
-            type="button"
-            onClick={() => setAppLanguage(l.code)}
-            className={cn(
-              "rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer",
-              active
-                ? variant === "sidebar"
-                  ? "bg-white text-[#102B50]"
-                  : "bg-[#2463D3] text-white"
-                : variant === "sidebar"
-                  ? "text-white/80 hover:bg-white/10 hover:text-white"
-                  : "text-[#4A6587] hover:bg-[#EAF3FF] hover:text-[#102B50]",
-            )}
-          >
-            {l.label}
-          </button>
-        );
-      })}
-    </div>
+        >
+          {/* On affiche l'image du drapeau */}
+          <img
+            src={activeLanguage.flagUrl}
+            alt={activeLanguage.label}
+            className="size-6 rounded-full object-cover shadow-sm"
+          />
+        </button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align="end" className="min-w-36">
+        {LANGUAGES.map((language) => {
+          const active = current === language.code;
+
+          return (
+            <DropdownMenuItem
+              key={language.code}
+              onSelect={() => setAppLanguage(language.code)}
+              aria-current={active ? "true" : undefined}
+              className="justify-between"
+            >
+              <span className="flex items-center gap-2">
+                {/* On affiche l'image dans le menu déroulant aussi */}
+                <img
+                  src={language.flagUrl}
+                  alt={language.label}
+                  className="size-4 rounded-full object-cover"
+                />
+                {language.label}
+              </span>
+
+              {active && (
+                <Check aria-hidden="true" className="size-4 text-primary" />
+              )}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

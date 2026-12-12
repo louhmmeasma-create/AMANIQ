@@ -47,6 +47,10 @@ export const en = {
     profile: "User profile",
   },
   landing: {
+    pageTitle: "AMANIQ — Intelligent industrial risk prevention",
+    pageDescription:
+      "AMANIQ: PPE checks, risk reporting, and HSE management on an industrial zone tablet.",
+    heroKicker: "Industrial safety",
     heroTitle: "Smart Solution",
     heroSub: "For industrial risk prevention",
     heroDesc:
@@ -54,9 +58,11 @@ export const en = {
     discoverBtn: "Discover the solution",
     demoBtn: "Explore live demo",
     headerDemo: "View Demo",
+    contactBtn: "Contact us",
     solutionKicker: "Our solution",
     solutionHeading: "Prevention enters a new dimension.",
-    solutionSub: "One intelligent industrial platform. Three complementary pillars for workplace safety.",
+    solutionSub:
+      "One intelligent industrial platform. Three complementary pillars for workplace safety.",
     preventionKicker: "On the shop floor",
     preventionHeading: "Every zone entry is a moment of prevention.",
     step1: "I identify myself",
@@ -65,6 +71,64 @@ export const en = {
     ctaHeading: "Safety starts here.",
     openPlatform: "Open platform",
     footerNote: "SOTHERMA demonstration platform, simulated data.",
+    contact: {
+      heading: "Contact us",
+      instagram: "Follow us on",
+      whatsapp: "Message us on",
+      linkedin: "Meet the team on",
+      facebook: "Also find us on",
+    },
+    story: {
+      stats: {
+        people: "people exposed every day",
+        seconds: "target time for a kiosk check",
+        compliance: "target reduction in PPE non-compliance, to be verified",
+        reports: "target time to process a report",
+      },
+      problemKicker: "The problem",
+      problemTitle: "From symptoms to root cause.",
+      problemDesc:
+        "For SOTHERMA operators, when a hazard or PPE issue appears on the shop floor, reporting is slow, with no feedback or recognition.",
+      todayKicker: "Today",
+      alternativesTitle: "Why current practices fall short.",
+      timeline: {
+        symptom: {
+          tag: "Symptom",
+          text: "Fewer than one hazard report per workshop each week: PPE issues are noticed, but not reported.",
+        },
+        why1: {
+          tag: "Why?",
+          text: "Reporting takes time: paperwork or a conversation at the end of a shift.",
+        },
+        why2: { tag: "Why?", text: "Workers fear blame and do not see the value in reporting." },
+        why3: {
+          tag: "Why?",
+          text: "Nothing comes back to them: no timeline, follow-up, or recognition.",
+        },
+        rootCause: {
+          tag: "Root cause",
+          text: "A slow, opaque process leaves safety to HSE instead of engaging the whole team.",
+        },
+      },
+      alternatives: {
+        paper: {
+          title: "Paper registers and noticeboards",
+          desc: "Incomplete records, no response time, and no action tracking.",
+        },
+        meeting: {
+          title: "Monthly safety meetings",
+          desc: "Too slow, not participative enough, and disconnected from daily workshop work.",
+        },
+        manager: {
+          title: "PPE checks by team leads",
+          desc: "Infrequent and subjective, with no records or data to guide decisions.",
+        },
+        training: {
+          title: "Annual safety training",
+          desc: "Passive and not reinforced on the job, so habits are quickly forgotten.",
+        },
+      },
+    },
     tabs: {
       epi: {
         title: "PPE Inspection",
@@ -74,6 +138,7 @@ export const en = {
         p2: "High-visibility vest",
         p3: "Safety footwear",
         status: "Protective equipment",
+        imageAlt: "Worker adjusting a safety helmet, wearing goggles and a vest",
       },
       risk: {
         title: "Risk Reporting",
@@ -83,6 +148,7 @@ export const en = {
         p2: "Severity level",
         p3: "Target zone",
         status: "Zone observation",
+        imageAlt: "Equipped technician observing the work area",
       },
       hse: {
         title: "HSE Management",
@@ -92,6 +158,7 @@ export const en = {
         p2: "Zone compliance",
         p3: "Preventive actions",
         status: "Prevention tracking",
+        imageAlt: "Team reviewing a site tracking report",
       },
     },
   },
