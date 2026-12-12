@@ -67,7 +67,7 @@ export function AmaniqHero() {
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Button asChild className="h-11 px-6">
-              <a href="/kiosk">
+              <a href="/kiosk?demo=1">
                 Découvrir la solution <ArrowRight />
               </a>
             </Button>

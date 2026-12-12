@@ -48,6 +48,11 @@ export const kioskMarkup = `
   <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="m9 6 6 6-6 6"/>
   </symbol>
+  <symbol id="i-rotate-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="7" y="3" width="10" height="18" rx="2"/>
+    <path d="M11 18h2"/>
+    <path d="M3.5 9.5A8.5 8.5 0 0 0 6 17"/><path d="m2.5 6.5.6 3.4 3.4-.6"/>
+  </symbol>
   <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
     <circle cx="12" cy="12" r="3"/>
     <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20.9 11a2 2 0 1 1 0 4 1.7 1.7 0 0 0-1.5 1z"/>
@@ -277,8 +282,8 @@ export const kioskMarkup = `
                 <button class="btn btn-primary" id="btn-scan-validate">
                   <svg><use href="#i-check"/></svg> Valider le contrôle
                 </button>
-                <button class="btn btn-ghost" id="btn-scan-retry" hidden>Réessayer caméra</button>
-                <button class="btn btn-ghost" id="btn-scan-sim" hidden>Simuler le contrôle</button>
+                <button class="btn btn-ghost" id="btn-scan-retry">Réessayer caméra</button>
+                <button class="btn btn-ghost" id="btn-scan-sim">Simuler le contrôle</button>
               </div>
             </div>
           </div>
@@ -571,6 +576,15 @@ export const kioskMarkup = `
   </div>
 </div>
 
+<div class="scrim" id="rotate" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+  <div class="sheet rotate-sheet">
+    <span class="rotate-icon" aria-hidden="true"><svg><use href="#i-rotate-phone"/></svg></span>
+    <h2 class="title-large" id="rotate-title">Utilisez le mode paysage pour une meilleure expérience</h2>
+    <p class="body-text">Tournez votre téléphone. Le mode paysage montre mieux la borne.</p>
+    <button class="link" id="rotate-keep">Rester en mode portrait</button>
+  </div>
+</div>
+
 <div class="scrim" id="demo">
   <div class="sheet">
     <div class="sheet-head">
@@ -601,6 +615,15 @@ export const kioskMarkup = `
       <span class="setting-body">
         <b>Calibration caméra</b>
         <span>Détection du casque en direct · page séparée</span>
+      </span>
+      <svg class="setting-go"><use href="#i-arrow"/></svg>
+    </a>
+
+    <a class="setting" href="/position/index.html">
+      <span class="setting-ico"><svg><use href="#i-pin"/></svg></span>
+      <span class="setting-body">
+        <b>Détection de position</b>
+        <span>Danger si une personne entre par la porte</span>
       </span>
       <svg class="setting-go"><use href="#i-arrow"/></svg>
     </a>

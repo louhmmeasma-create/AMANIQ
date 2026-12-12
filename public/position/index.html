@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#EFF6FF">
+<meta name="color-scheme" content="light">
+<title>AMANIQ — Détection de position</title>
+<link rel="stylesheet" href="/camera/camera.css">
+<link rel="stylesheet" href="position.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 12H5"/><path d="m11 18-6-6 6-6"/>
+  </symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 18.5A2.5 2.5 0 0 1 19.5 21h-15A2.5 2.5 0 0 1 2 18.5v-10A2.5 2.5 0 0 1 4.5 6H8l1.8-2.6h4.4L16 6h3.5A2.5 2.5 0 0 1 22 8.5z"/>
+    <circle cx="12" cy="13" r="4"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.3 3.9 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+    <path d="M12 9v4"/><path d="M12 17h.01"/>
+  </symbol>
+  <symbol id="i-door" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 21h18"/><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M14 12h.01"/>
+  </symbol>
+</svg>
+
+<header class="bar">
+  <a class="icon-btn" href="/kiosk" aria-label="Retour à la borne"><svg><use href="#i-back"/></svg></a>
+  <div class="titles">
+    <span class="t" data-t="title">Détection de position</span>
+    <span class="s" data-t="sub">Danger si une personne se tient entre les montants de porte</span>
+  </div>
+  <div class="actions">
+    <span class="pill" id="clock">—</span>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="left">
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted autoplay></video>
+
+      <div class="stage-empty" id="stage-empty">
+        <svg><use href="#i-camera"/></svg>
+        <b data-t="camOff">Caméra arrêtée</b>
+        <span data-t="tapStart">Touchez « Activer la caméra ».</span>
+      </div>
+
+      <div class="doorframe" id="doorframe" hidden>
+        <span class="door-lbl" id="door-lbl" data-t="doorLbl">Ouverture de porte</span>
+      </div>
+
+      <div class="boxlayer" id="boxes"></div>
+
+      <div class="hud">
+        <span class="hud-pill" id="cam-state"><i class="dot"></i> <span data-t="camOff">Caméra arrêtée</span></span>
+        <span class="hud-pill" id="fps">— im/s</span>
+      </div>
+
+      <div class="verdict" id="verdict" hidden>—</div>
+    </div>
+
+    <div class="alert-banner" id="banner" hidden>
+      <svg><use href="#i-alert"/></svg>
+      <span>
+        <b data-t="bannerTitle">Danger : personne entre les montants</b>
+        <i data-t="bannerSub">Reculez derrière la ligne. Le responsable HSE est prévenu.</i>
+      </span>
+    </div>
+
+    <div class="controls">
+      <button class="btn primary" id="btn-cam" data-t="camOn">Activer la caméra</button>
+      <button class="btn ghost" id="btn-detect" data-t="detect">Détecter le cadre</button>
+      <button class="btn ghost" id="btn-frame" data-t="calib">Calibrer le cadre</button>
+      <button class="btn ghost" id="btn-default" data-t="calibReset">Cadre par défaut</button>
+    </div>
+
+    <p class="foot" id="foot" data-t="foot">Le cadre jaune est l’ouverture de la porte. Le modèle local repère la personne ; l’alerte part quand elle se tient dans l’ouverture. Aucune image n’est envoyée.</p>
+  </section>
+
+  <aside class="panels">
+    <section class="card">
+      <div class="card-head"><h2 data-t="pos">Position</h2><span class="chipc" id="p-state">—</span></div>
+      <div class="big" id="p-verdict">—</div>
+      <div class="kv"><span data-t="inFrame">Personne dans l’ouverture</span><b id="p-in">—</b></div>
+      <div class="kv"><span data-t="conf">Confiance du modèle</span><b id="p-conf">—</b></div>
+      <p class="note" id="p-note" data-t="noteIdle">Activez la caméra pour surveiller le passage.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 data-t="log">Journal</h2><button class="link" id="btn-clear" data-t="clear">Effacer</button></div>
+      <ul class="log" id="log"></ul>
+    </section>
+  </aside>
+</main>
+
+<script src="/camera/vendor/ai/ort.min.js"></script>
+<script src="/camera/detect-ai.js"></script>
+<script src="position.js"></script>
+</body>
+</html>

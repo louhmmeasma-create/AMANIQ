@@ -74,6 +74,10 @@
     'Réessayez ou utilisez la simulation pour continuer la démo.': 'Try again or use the simulation to continue the demo.',
     'Analyse': 'Analysing',
     'En attente': 'Waiting',
+    'Non vérifié': 'Not verified',
+    'Utilisez le mode paysage pour une meilleure expérience': 'Use landscape mode for better experience',
+    'Tournez votre téléphone. Le mode paysage montre mieux la borne.': 'Turn your phone. Landscape mode shows the kiosk better.',
+    'Rester en mode portrait': 'Keep portrait mode',
     'Manquant': 'Missing',
     'Initialisation caméra & IA…': 'Starting the camera and the AI…',
     'Autorisez la caméra pour démarrer la détection YOLO11n.': 'Allow the camera to start YOLO11n detection.',
@@ -273,6 +277,8 @@
     'Fermer': 'Close',
     'Calibration caméra': 'Camera calibration',
     'Détection du casque en direct · page séparée': 'Live helmet detection · separate page',
+    'Détection de position': 'Position detection',
+    'Danger si une personne entre par la porte': 'Danger when a person enters through the door',
     'Mode démo': 'Demo mode',
     'Zone de la tablette': 'Tablet zone',
     'Résultat caméra (si mode simulé)': 'Camera result (simulated mode)',
@@ -283,12 +289,14 @@
     'Accès autorisé': 'Access granted',
     'Terminer': 'Finish',
     'Contrôle terminé ·': 'Check finished ·',
+    'Contrôle terminé': 'Check finished',
     'Non-conformité enregistrée. Le responsable HSE est prévenu.': 'Non-compliance recorded. The HSE manager is alerted.',
     'Je corrige': 'I fix it',
     'Signaler': 'Report',
     'Terminer sans points': 'Finish without points',
     'Merci': 'Thank you',
     'Signalement envoyé ·': 'Report sent ·',
+    'Signalement envoyé': 'Report sent',
     'Le responsable HSE reçoit l’alerte. Le suivi est visible dans le pilotage.': 'The HSE manager gets the alert. Tracking shows in the dashboard.',
     'de la semaine ·': 'of the week ·',
     'points': 'points',
@@ -538,6 +546,10 @@
     'Réessayez ou utilisez la simulation pour continuer la démo.': 'أعد المحاولة أو استخدم المحاكاة لمتابعة العرض.',
     'Analyse': 'قيد التحليل',
     'En attente': 'في الانتظار',
+    'Non vérifié': 'غير مُتحقَّق منه',
+    'Utilisez le mode paysage pour une meilleure expérience': 'استخدم الوضع الأفقي لتجربة أفضل',
+    'Tournez votre téléphone. Le mode paysage montre mieux la borne.': 'أدر هاتفك. الوضع الأفقي يعرض البوابة بشكل أفضل.',
+    'Rester en mode portrait': 'البقاء في الوضع الرأسي',
     'Manquant': 'مفقود',
     'Initialisation caméra & IA…': 'تهيئة الكاميرا والذكاء الاصطناعي…',
     'Autorisez la caméra pour démarrer la détection YOLO11n.': 'اسمح بالكاميرا لبدء كشف YOLO11n.',
@@ -723,6 +735,8 @@
     'Fermer': 'إغلاق',
     'Calibration caméra': 'معايرة الكاميرا',
     'Détection du casque en direct · page séparée': 'كشف الخوذة المباشر · صفحة منفصلة',
+    'Détection de position': 'اكتشاف الموقع',
+    'Danger si une personne entre par la porte': 'خطر عندما يدخل شخص من الباب',
     'Mode démo': 'وضع العرض',
     'Zone de la tablette': 'منطقة الجهاز',
     'Résultat caméra (si mode simulé)': 'نتيجة الكاميرا (الوضع المحاكى)',
@@ -732,12 +746,14 @@
     'Accès autorisé': 'تم السماح بالدخول',
     'Terminer': 'إنهاء',
     'Contrôle terminé ·': 'انتهى الفحص ·',
+    'Contrôle terminé': 'انتهى الفحص',
     'Non-conformité enregistrée. Le responsable HSE est prévenu.': 'سُجلت مخالفة، وتم إبلاغ مسؤول السلامة.',
     'Je corrige': 'سأصحح',
     'Signaler': 'بلّغ',
     'Terminer sans points': 'إنهاء بدون نقاط',
     'Merci': 'شكرًا',
     'Signalement envoyé ·': 'تم إرسال البلاغ ·',
+    'Signalement envoyé': 'تم إرسال البلاغ',
     'Le responsable HSE reçoit l’alerte. Le suivi est visible dans le pilotage.': 'يستلم مسؤول السلامة التنبيه، وتظهر المتابعة في لوحة المتابعة.',
     'de la semaine ·': 'هذا الأسبوع ·',
     'points': 'نقطة',
@@ -1112,6 +1128,24 @@
       var stripped = map[rest];
       if (stripped) return lead + stripped;
     }
+    /* "EPI manquant — Casque de protection + Gilet réfléchissant":
+       translate the label and each EPI name in the list. */
+    if (source.indexOf(' — ') >= 0) {
+      var changedDash = false;
+      var dashParts = norm(source).split(' — ').map(function (part) {
+        var found = map[norm(part)];
+        if (found) { changedDash = true; return found; }
+        if (part.indexOf(' + ') >= 0) {
+          return part.split(' + ').map(function (one) {
+            var hit = map[norm(one)];
+            if (hit) { changedDash = true; return hit; }
+            return one;
+          }).join(' + ');
+        }
+        return part;
+      });
+      if (changedDash) return dashParts.join(' — ');
+    }
     /* "S-013 · Quai d’expédition · 08:40": translate each part. */
     if (source.indexOf(' · ') >= 0) {
       var changed = false;
@@ -1139,6 +1173,7 @@
   var lang = stored();
   var originals = new WeakMap();
   var textOriginals = new WeakMap();
+  var translated = new WeakSet();
   var observer = null;
   var scheduled = false;
 
@@ -1175,7 +1210,10 @@
       originals.set(node, source);
 
       if (!map) {
-        if (current !== source && FR_KEYS[norm(source)]) node.nodeValue = source;
+        if (current !== source && (FR_KEYS[norm(source)] || translated.has(node))) {
+          node.nodeValue = source;
+          translated.delete(node);
+        }
         return;
       }
       var target = translate(source);
@@ -1184,6 +1222,7 @@
         var trail = (current.match(/\s*$/) || [''])[0];
         var next = lead + target + trail;
         if (node.nodeValue !== next) node.nodeValue = next;
+        translated.add(node);
       }
     });
   }

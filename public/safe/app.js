@@ -2,11 +2,13 @@
 'use strict';
 
 /* ===================== données de démo ===================== */
+/* la zone ne demande que les EPI que la caméra sait vérifier :
+   un EPI non contrôlable ne doit pas bloquer ni passer pour conforme */
 const ZONES = [
-  { id:'emb', name:'Atelier embouteillage', ppe:['casque','gilet','chaussures','lunettes'] },
-  { id:'exp', name:'Quai d’expédition',     ppe:['casque','gilet','chaussures'] },
-  { id:'fro', name:'Chambre froide',        ppe:['casque','gilet','gants','chaussures'] },
-  { id:'mnt', name:'Atelier maintenance',   ppe:['casque','lunettes','gants','chaussures'] }
+  { id:'emb', name:'Atelier embouteillage', ppe:['casque','gilet'] },
+  { id:'exp', name:'Quai d’expédition',     ppe:['casque','gilet'] },
+  { id:'fro', name:'Chambre froide',        ppe:['casque','gilet'] },
+  { id:'mnt', name:'Atelier maintenance',   ppe:['casque','gilet'] }
 ];
 
 const PPE = {
@@ -16,6 +18,11 @@ const PPE = {
   lunettes:'Lunettes de protection',
   gants:'Gants anti-coupure'
 };
+
+/* le modèle IA ne voit que le casque et le gilet :
+   les autres EPI ne sont ni conformes ni manquants, ils sont non vérifiés */
+const AI_PPE = ['casque', 'gilet'];
+const ppeChecked = k => AI_PPE.includes(k);
 
 const PEOPLE = [
   { id:'1042', name:'Amine Belhaj',   team:'Ligne 2',        hue:42 },
@@ -716,6 +723,8 @@ let liveSteadyCount = 0;
 let liveScanBusy = false;
 let liveAiReady = false;
 let aiScriptPromise = null;
+/* la simulation remplace le direct : une ouverture caméra en retard ne doit pas reprendre la main */
+let simMode = false;
 
 function stopLiveScan(){
   if(liveScanInterval){ clearInterval(liveScanInterval); liveScanInterval = null; }
@@ -1010,7 +1019,21 @@ function renderBoundingBoxes(detections, vw, vh){
   const ox = (cw - vw * s) / 2;
   const oy = (ch - vh * s) / 2;
 
-  const relevant = detections.filter(d => [0, 1, 2, 3, 4, 5, 7].includes(d.i)).slice(0, 5);
+  /* La zone décide des EPI vérifiés. On affiche le cadre qui correspond au
+     verdict courant, pour que les cadres en direct annoncent le même résultat
+     que les bulles de contrôle et que l'écran final. */
+  const z = currentZone();
+  const out = detections.filter(d => d.i === 5);
+  const paintVerdict = (verdict, okId, badId) => {
+    if(verdict === null) return;
+    const id = verdict ? okId : badId;
+    const d = detections.filter(x => x.i === id).sort((a, b) => b.score - a.score)[0];
+    if(d) out.push(d);
+  };
+  if(z.ppe.includes('casque')) paintVerdict(liveHelmetVerdict, 0, 2);
+  if(z.ppe.includes('gilet')) paintVerdict(liveVestVerdict, 7, 4);
+
+  const relevant = out.sort((a, b) => b.score - a.score).slice(0, 5);
   container.innerHTML = relevant.map(d => {
     const mirroredX = 1 - d.x - d.w;
     const left = Math.max(4, ox + mirroredX * vw * s);
@@ -1028,28 +1051,18 @@ function renderBoundingBoxes(detections, vw, vh){
   }).join('');
 }
 
-function showCameraFallbackControls(showRetry, showSim){
-  const retry = $('#btn-scan-retry');
-  const sim = $('#btn-scan-sim');
-  if(retry) retry.hidden = !showRetry;
-  if(sim) sim.hidden = !showSim;
-}
-
 async function startLiveCamera(){
   liveScanVideo = $('#scan-video');
-  showCameraFallbackControls(false, false);
 
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     $('#cam-status').textContent = 'Caméra indisponible sur ce navigateur.';
     setAiPill('Caméra indisponible', 'bad');
     setAiReadout('Caméra non détectée', 'Utilisez le bouton Simuler pour tester le parcours.', 'bad');
-    showCameraFallbackControls(false, true);
     return;
   }
   if(!window.isSecureContext){
     $('#cam-status').textContent = 'La caméra nécessite HTTPS ou localhost.';
     setAiPill('Contexte non sécurisé', 'bad');
-    showCameraFallbackControls(false, true);
     return;
   }
 
@@ -1061,7 +1074,7 @@ async function startLiveCamera(){
       video: { facingMode: { ideal:'user' }, width: { ideal:1280 }, height: { ideal:720 } },
       audio: false
     });
-    if(current !== 'scan'){
+    if(current !== 'scan' || simMode){
       liveScanStream.getTracks().forEach(track => track.stop());
       liveScanStream = null;
       return;
@@ -1075,13 +1088,12 @@ async function startLiveCamera(){
     setAiPill('Chargement YOLO11n…', '');
 
     const ok = await ensureLiveAi();
-    if(current !== 'scan') return;
+    if(current !== 'scan' || simMode) return;
 
     if(!ok){
       $('#cam-status').textContent = 'Caméra active · modèle IA indisponible (mode manuel)';
       setAiPill('IA indisponible', 'bad');
       setAiReadout('Modèle IA non chargé', 'Vous pouvez valider manuellement ou simuler le contrôle.', 'bad');
-      showCameraFallbackControls(true, true);
       return;
     }
 
@@ -1100,7 +1112,6 @@ async function startLiveCamera(){
     }
     setAiPill('Caméra bloquée', 'bad');
     setAiReadout('Caméra inaccessible', 'Réessayez ou utilisez la simulation pour continuer la démo.', 'bad');
-    showCameraFallbackControls(true, true);
   }
 }
 
@@ -1114,8 +1125,6 @@ async function detectLiveFrame(){
 
     const detections = await window.AI.detect(liveScanVideo, vw, vh, 0.35);
     if(current !== 'scan') return;
-
-    renderBoundingBoxes(detections, vw, vh);
 
     const helmet = detections && detections.find(d => d.i === 0);
     const withoutHelmet = detections && detections.find(d => d.i === 2);
@@ -1140,17 +1149,17 @@ async function detectLiveFrame(){
       const confPct = Math.round(((rawOk ? helmet.score : withoutHelmet.score) || 0) * 100);
       setCheckItem('casque', liveHelmetVerdict ? 'ok' : 'bad', liveHelmetVerdict ? `OK (${confPct}%)` : 'Manquant');
 
-      /* Valider les autres EPI de zone lorsqu'une personne équipée est analysée */
+      /* EPI sans classe dans le modèle : jamais vert, ils restent en attente */
       z.ppe.forEach(k => {
-        if(k === 'casque') return;
-        if(k === 'gilet') return;
-        setCheckItem(k, liveHelmetVerdict ? 'ok' : 'wait', liveHelmetVerdict ? 'OK' : 'En attente');
+        if(k === 'casque' || k === 'gilet') return;
+        setCheckItem(k, 'wait', 'En attente');
       });
 
       if(liveHelmetVerdict){
         liveSteadyCount++;
         const remaining = Math.max(0, Math.ceil((18 - liveSteadyCount) * 0.21));
-        setAiPill(`Casque · ${confPct} %`, 'ready');
+        /* la pastille ne répète pas le texte du cadre : verdict seul */
+        setAiPill('Conforme', 'ready');
         setAiReadout(
           `Casque détecté (${confPct} %)`,
           remaining > 0
@@ -1164,7 +1173,7 @@ async function detectLiveFrame(){
       }else{
         liveSteadyCount++;
         const remaining = Math.max(0, Math.ceil((20 - liveSteadyCount) * 0.21));
-        setAiPill(`Sans casque · ${confPct} %`, 'bad');
+        setAiPill('Non conforme', 'bad');
         setAiReadout(
           `Alerte : aucun casque (${confPct} %)`,
           remaining > 0
@@ -1180,8 +1189,7 @@ async function detectLiveFrame(){
         return;
       }
     }else if(person){
-      const pct = Math.round(person.score * 100);
-      setAiPill(`Personne · ${pct} %`, '');
+      setAiPill('Personne détectée', '');
       setAiReadout('Personne détectée', 'Approchez la tête face à la caméra pour vérifier le casque.');
       $('#cam-status').textContent = 'Personne détectée · vérification du casque…';
     }else{
@@ -1197,6 +1205,9 @@ async function detectLiveFrame(){
         setCheckItem('gilet', liveVestVerdict ? 'ok' : 'bad', liveVestVerdict ? `OK (${vp}%)` : 'Manquant');
       }
     }
+
+    /* dessin après les verdicts : les cadres collent aux bulles */
+    renderBoundingBoxes(detections, vw, vh);
   }catch(error){
     $('#cam-status').textContent = 'Caméra active · erreur temporaire de détection';
   }finally{
@@ -1207,34 +1218,62 @@ async function detectLiveFrame(){
 function finishCurrentScan(){
   if(current !== 'scan') return;
   const z = currentZone();
-  let failKey = null;
-  if(liveHelmetVerdict === false && z.ppe.includes('casque')){
-    failKey = 'casque';
-  }else if(liveVestVerdict === false && z.ppe.includes('gilet')){
-    failKey = 'gilet';
-  }
-  finishScan(failKey);
+  const fails = [];
+  if(liveHelmetVerdict === false && z.ppe.includes('casque')) fails.push('casque');
+  if(liveVestVerdict === false && z.ppe.includes('gilet')) fails.push('gilet');
+  finishScan(fails);
 }
 
 /* photos de démonstration : le modèle IA juge la photo choisie */
 const SIM_PHOTOS = {
   pass: [
     { src:'/assets/sim-pass-1.jpg', alt:'Ouvrier en tenue complète : casque et gilet', expectFail:false },
-    { src:'/assets/sim-pass-2.jpg', alt:'Ouvrier avec casque, gilet et lunettes de protection', expectFail:false }
+    { src:'/assets/sim-pass-2.jpg', alt:'Ouvrier avec casque, gilet et lunettes de protection', expectFail:false },
+    { src:'/assets/sim-pass-3.jpg', alt:'Ouvrier avec casque orange et gilet jaune', expectFail:false },
+    { src:'/assets/sim-pass-4.jpg', alt:'Ouvrier en casque, gilet et chaussures de sécurité', expectFail:false }
   ],
   fail: [
-    { src:'/assets/sim-fail-1.jpg', alt:'Personne en tenue de ville, sans casque ni gilet', expectFail:true },
-    { src:'/assets/sim-fail-2.jpg', alt:'Personne sans équipement de protection', expectFail:true }
+    { src:'/assets/sim-fail-1.jpg', alt:'Personne en atelier, sans casque ni gilet', expectFail:true },
+    { src:'/assets/sim-fail-3.jpg', alt:'Personne en chemise, sans casque ni gilet', expectFail:true }
   ]
 };
 
-/* le mode Réglages choisit la photo, pas le résultat */
-function pickSimPhoto(){
-  const mode = state.cam;
-  const pool = mode === 'ok' ? SIM_PHOTOS.pass
+/* sac mélangé : chaque photo passe une fois avant de revenir,
+   et jamais deux fois la même photo de suite */
+let simBag = [];
+let simBagMode = '';
+let simLastSrc = '';
+
+function simPool(mode){
+  return mode === 'ok' ? SIM_PHOTOS.pass
     : mode === 'fail' ? SIM_PHOTOS.fail
     : SIM_PHOTOS.pass.concat(SIM_PHOTOS.fail);
-  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function pickSimPhoto(){
+  const mode = state.cam;
+  if(mode !== simBagMode){
+    simBagMode = mode;
+    simBag = [];
+  }
+  if(!simBag.length){
+    simBag = simPool(mode).slice();
+    for(let i = simBag.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = simBag[i];
+      simBag[i] = simBag[j];
+      simBag[j] = tmp;
+    }
+    const last = simBag.length - 1;
+    if(simBag.length > 1 && simBag[last].src === simLastSrc){
+      const tmp = simBag[last];
+      simBag[last] = simBag[last - 1];
+      simBag[last - 1] = tmp;
+    }
+  }
+  const pick = simBag.pop();
+  simLastSrc = pick.src;
+  return pick;
 }
 
 function showSimPhoto(pick){
@@ -1245,6 +1284,8 @@ function showSimPhoto(pick){
   img.alt = pick.alt;
   view.classList.remove('live');
   view.classList.add('photo');
+  const boxes = $('#scan-boxes');
+  if(boxes) boxes.innerHTML = '';
 }
 
 function hideSimPhoto(){
@@ -1260,18 +1301,19 @@ function verdictFromPhoto(detections, z){
   const helmet = best(0), noHelmet = best(2), vest = best(7), noVest = best(4);
   const helmetOk = !!helmet && (!noHelmet || helmet.score >= noHelmet.score);
   const vestOk = !!vest && (!noVest || vest.score >= noVest.score);
-  let failKey = null;
-  if(!helmetOk) failKey = 'casque';
-  else if(!vestOk) failKey = 'gilet';
-  /* la zone décide de l’EPI mis en avant */
-  if(failKey && !z.ppe.includes(failKey)) failKey = z.ppe[z.ppe.length - 1];
-  return { failKey, helmetOk, vestOk, helmet, vest };
+  /* tous les EPI de la zone reconnus manquants sur la photo */
+  const fails = [];
+  if(!helmetOk && z.ppe.includes('casque')) fails.push('casque');
+  if(!vestOk && z.ppe.includes('gilet')) fails.push('gilet');
+  return { fails, helmet };
 }
 
 async function simulateScan(){
   const z = currentZone();
   const items = $$('#checks .check');
-  showCameraFallbackControls(false, false);
+  /* la simulation remplace le direct : on coupe la caméra et ses détections */
+  simMode = true;
+  clearScan();
 
   const pick = pickSimPhoto();
   showSimPhoto(pick);
@@ -1279,13 +1321,25 @@ async function simulateScan(){
   setAiReadout('Contrôle simulé', 'Analyse de la photo par le modèle IA local…');
   $('#cam-status').textContent = 'Simulation du contrôle EPI…';
 
+  /* attendre la photo sans bloquer : img.decode() peut ne jamais répondre */
   const img = $('#scan-photo');
-  try{ if(img && img.decode) await img.decode().catch(() => {}); }catch(e){}
+  if(img && !img.complete){
+    await new Promise(resolve => {
+      const done = () => {
+        img.removeEventListener('load', done);
+        img.removeEventListener('error', done);
+        resolve();
+      };
+      img.addEventListener('load', done);
+      img.addEventListener('error', done);
+      setTimeout(done, 1500);
+    });
+  }
 
   const ready = await ensureLiveAi();
   if(current !== 'scan') return;
 
-  let failKey = null;
+  let failKeys = [];
   const detections = (ready && window.AI && window.AI.ready && img && img.naturalWidth)
     ? await window.AI.detect(img, img.naturalWidth, img.naturalHeight, 0.35)
     : [];
@@ -1293,9 +1347,9 @@ async function simulateScan(){
 
   if(ready && window.AI && window.AI.ready){
     const verdict = verdictFromPhoto(detections, z);
-    failKey = verdict.failKey;
+    failKeys = verdict.fails;
     const pct = Math.round(((verdict.helmet && verdict.helmet.score) || 0) * 100);
-    if(failKey){
+    if(failKeys.length){
       setAiPill('Photo non conforme', 'bad');
       setAiReadout('Équipement manquant détecté sur la photo', 'EPI de zone non reconnu : le contrôle sera refusé.', 'bad');
     }else{
@@ -1304,8 +1358,9 @@ async function simulateScan(){
     }
   }else{
     /* modèle indisponible : on garde la démo jouable, photo et résultat restent liés */
-    failKey = pick.expectFail ? 'casque' : null;
-    if(failKey && !z.ppe.includes(failKey)) failKey = z.ppe[z.ppe.length - 1];
+    if(pick.expectFail){
+      failKeys = [z.ppe.includes('casque') ? 'casque' : z.ppe[z.ppe.length - 1]];
+    }
     setAiPill('Modèle IA indisponible', 'bad');
     setAiReadout('Modèle IA non chargé', 'Résultat tiré de la photo, sans analyse du modèle.', 'bad');
   }
@@ -1313,20 +1368,20 @@ async function simulateScan(){
   items.forEach((li, i) => {
     scanTimers.push(setTimeout(() => {
       if(current !== 'scan') return;
-      const bad = li.dataset.k === failKey;
-      setCheckItem(li.dataset.k, bad ? 'bad' : 'ok', bad ? 'Manquant' : 'OK');
+      paintCheck(li, failKeys);
     }, 320 + i * 380));
   });
 
   scanTimers.push(setTimeout(() => {
     if(current !== 'scan') return;
-    finishScan(failKey);
+    finishScan(failKeys);
   }, 550 + items.length * 380));
 }
 
 function startScan(){
   const z = currentZone();
   const w = state.worker;
+  simMode = false;
   hideSimPhoto();
 
   $('#scan-who').textContent = w ? `${w.name} · ${w.id}` : 'Visiteur (scan rapide)';
@@ -1345,32 +1400,46 @@ function startScan(){
   startLiveCamera();
 }
 
-function finishScan(failKey){
+function paintCheck(li, fails){
+  const k = li.dataset.k;
+  const bad = fails.includes(k);
+  const checked = ppeChecked(k);
+  setCheckItem(k, bad ? 'bad' : checked ? 'ok' : 'wait',
+    bad ? 'Manquant' : checked ? 'OK' : 'Non vérifié');
+}
+
+function ppePills(z, fails){
+  return z.ppe.map(k => fails.includes(k)
+    ? `<span class="pill bad">${PPE[k]}</span>`
+    : ppeChecked(k)
+      ? `<span class="pill">${PPE[k]}</span>`
+      : `<span class="pill wait">${PPE[k]}<i>Non vérifié</i></span>`).join('');
+}
+
+function finishScan(fails){
   const z = currentZone();
   const w = state.worker || { id:'0000', name:'Visiteur' };
+  fails = fails || [];
 
   /* quand le contrôle se termine, les bulles prennent le résultat final */
-  $$('#checks .check').forEach(li => {
-    const bad = li.dataset.k === failKey;
-    setCheckItem(li.dataset.k, bad ? 'bad' : 'ok', bad ? 'Manquant' : 'OK');
-  });
+  $$('#checks .check').forEach(li => paintCheck(li, fails));
 
   state.stats.checks += 1;
 
-  if(failKey){
+  if(fails.length){
     state.reports.unshift({
       id:'S-' + String(state.seq++).padStart(3, '0'),
-      cat:'EPI manquant — ' + PPE[failKey],
+      cat:'EPI manquant — ' + fails.map(k => PPE[k]).join(' + '),
       zone:z.id, sev:'Moyen', at:nowTime(), status:'À traiter', by:w.id
     });
     if(w.id && w.id !== '0000'){
       const f = state.fails[w.id] || (state.fails[w.id] = { count:0, byPpe:{} });
       f.count += 1;
-      f.byPpe[failKey] = (f.byPpe[failKey] || 0) + 1;
+      fails.forEach(k => { f.byPpe[k] = (f.byPpe[k] || 0) + 1; });
     }
     state.streak = 0;
     save();
-    showFail(failKey);
+    showFail(fails);
   }else{
     state.stats.conform += 1;
     state.streak += 1;
@@ -1393,7 +1462,7 @@ function showPass(pts){
     <p class="eyebrow">Contrôle terminé · ${nowTime()}</p>
     <h1>Accès autorisé</h1>
     <p class="muted">${esc(w.name)} · ${esc(z.name)}</p>
-    <div class="pills">${z.ppe.map(k => `<span class="pill">${PPE[k]}</span>`).join('')}</div>
+    <div class="pills">${ppePills(z, [])}</div>
     <div class="pts">+${pts} points${state.streak >= 3 ? '<span>série de ' + state.streak + '</span>' : ''}</div>
     ${rank ? `<p class="muted small">${rank.pos}<sup>${rank.pos === 1 ? 'er' : 'e'}</sup> de la semaine · ${state.scores[w.id].pts} points</p>` : ''}
     <div class="actions">
@@ -1402,8 +1471,9 @@ function showPass(pts){
   $('#btn-done').onclick = () => go('idle');
 }
 
-function showFail(failKey){
+function showFail(fails){
   const z = currentZone();
+  fails = fails || [];
   const needTraining = state.worker && state.worker.id !== '0000' &&
     trainingStatus(state.worker).state === 'need';
 
@@ -1412,10 +1482,8 @@ function showFail(failKey){
     <div class="badge-ico"><svg><use href="#i-x"/></svg></div>
     <p class="eyebrow">Contrôle terminé · ${nowTime()}</p>
     <h1>EPI manquant</h1>
-    <p class="muted">${PPE[failKey]} · ${esc(z.name)}</p>
-    <div class="pills">
-      ${z.ppe.map(k => `<span class="pill${k === failKey ? ' bad' : ''}">${PPE[k]}</span>`).join('')}
-    </div>
+    <p class="muted">${fails.map(k => `<span>${PPE[k]}</span>`).join(' · ')} · ${esc(z.name)}</p>
+    <div class="pills">${ppePills(z, fails)}</div>
     <p class="muted small">Non-conformité enregistrée. Le responsable HSE est prévenu.</p>
     ${needTraining && state.worker
       ? `<p class="train-hint">${state.fails[state.worker.id].count} écarts ce mois : une formation flash est requise.</p>`
@@ -2010,6 +2078,41 @@ function closeDemo(){
   $('#demo').classList.remove('on');
 }
 
+/* ===================== téléphone : mode paysage ===================== */
+const PORTRAIT_KEY = 'amaniq-kiosk-portrait-ok';
+let rotateMql = null;
+let rotateMqlHandler = null;
+let rotateResizeHandler = null;
+
+/* vrai seulement sur un téléphone tenu verticalement */
+function isPhonePortrait(){
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  return h > w && w <= 820;
+}
+
+function closeRotate(){
+  const el = $('#rotate');
+  if(el) el.classList.remove('on');
+}
+
+function keepPortrait(){
+  try{ sessionStorage.setItem(PORTRAIT_KEY, '1'); }catch(e){}
+  closeRotate();
+}
+
+function showRotateIfNeeded(){
+  try{ if(sessionStorage.getItem(PORTRAIT_KEY)) return; }catch(e){}
+  if(!isPhonePortrait()) return;
+  const el = $('#rotate');
+  if(el) el.classList.add('on');
+}
+
+/* passage portrait → paysage : la page se ferme seule */
+function onRotateViewport(){
+  if(!isPhonePortrait()) closeRotate();
+}
+
 /* ===================== ondes Material (ripple) ===================== */
 const RIPPLE_TARGETS = '.btn,.action-card,.person,.cat,.sev button,.chip,.icon-btn,.text-btn,.link,.opts button,.yt-item';
 
@@ -2032,6 +2135,7 @@ function onKeyDown(e){
   if(e.key === 'Escape'){
     closeTip();
     closeDemo();
+    if($('#rotate') && $('#rotate').classList.contains('on')) keepPortrait();
     closeMobileSidebar();
   }
 }
@@ -2244,6 +2348,15 @@ function wire(){
     if(e.target.id === 'demo') closeDemo();
   });
 
+  $('#rotate-keep').onclick = keepPortrait;
+  rotateMql = window.matchMedia('(orientation: portrait)');
+  rotateMqlHandler = onRotateViewport;
+  if(rotateMql.addEventListener) rotateMql.addEventListener('change', rotateMqlHandler);
+  else if(rotateMql.addListener) rotateMql.addListener(rotateMqlHandler);
+  rotateResizeHandler = onRotateViewport;
+  window.addEventListener('resize', rotateResizeHandler);
+  window.addEventListener('orientationchange', rotateResizeHandler);
+
   document.addEventListener('keydown', onKeyDown);
   window.addEventListener('resize', syncSidebarAria);
 
@@ -2290,6 +2403,7 @@ initSidebarWaves();
 syncSidebarAria();
 go('idle');
 tick();
+showRotateIfNeeded();
 const clockInterval = setInterval(tick, 15000);
 keepAwake();
 
@@ -2302,6 +2416,14 @@ window.__safeCleanup = function(){
   document.removeEventListener('visibilitychange', onVisibilityChange);
   document.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('resize', syncSidebarAria);
+  if(rotateMql && rotateMqlHandler){
+    if(rotateMql.removeEventListener) rotateMql.removeEventListener('change', rotateMqlHandler);
+    else if(rotateMql.removeListener) rotateMql.removeListener(rotateMqlHandler);
+  }
+  if(rotateResizeHandler){
+    window.removeEventListener('resize', rotateResizeHandler);
+    window.removeEventListener('orientationchange', rotateResizeHandler);
+  }
   document.removeEventListener('pointerdown', resetIdleTimer);
   document.removeEventListener('keydown', resetIdleTimer);
   document.removeEventListener('pointerdown', ripple);

@@ -1,0 +1,66 @@
+/* AMANIQ — Détection de position : cadre de porte et alerte.
+   La palette et les cartes viennent de /camera/camera.css. */
+
+.stage { touch-action: none; }
+.stage.calibrating { cursor: crosshair; border-color: var(--primary); }
+.stage.calibrating::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  background: rgba(29, 95, 214, 0.08);
+  box-shadow: inset 0 0 0 2px rgba(29, 95, 214, 0.45);
+}
+
+/* ouverture de la porte : cadre jaune pointillé */
+.doorframe {
+  position: absolute; z-index: 3; pointer-events: none;
+  border: 2.5px dashed #d97706; border-radius: 10px;
+  background: rgba(217, 119, 6, 0.08);
+}
+.doorframe[hidden] { display: none; }
+.stage.bad .doorframe { border-color: #ef4444; background: rgba(239, 68, 68, 0.12); }
+.door-lbl {
+  position: absolute; left: 50%; top: -11px; transform: translateX(-50%);
+  padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  background: #d97706; color: #ffffff; font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.stage.bad .door-lbl { background: #ef4444; }
+
+/* cadres des personnes */
+.boxlayer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.pbox {
+  position: absolute; border: 2.5px solid #60a5fa; border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(15, 39, 74, 0.25) inset;
+}
+.pbox.bad { border-color: #ef4444; }
+.pbox-lbl {
+  position: absolute; left: 3px; top: 3px; padding: 2px 7px; border-radius: 6px;
+  background: #2563eb; color: #ffffff; font-size: 10.5px; font-weight: 700; white-space: nowrap;
+}
+.pbox.bad .pbox-lbl { background: #ef4444; }
+
+/* bandeau d'alerte, sous l'image pour ne jamais la cacher */
+.alert-banner {
+  display: flex; align-items: center; gap: 10px; padding: 12px 15px;
+  border-radius: 16px; background: rgba(220, 38, 38, 0.94); color: #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 39, 74, 0.18);
+  animation: shake 0.45s ease, pulse 1.4s ease-in-out infinite 0.45s;
+  white-space: normal;
+}
+.alert-banner[hidden] { display: none; }
+.alert-banner svg { width: 22px; height: 22px; flex: 0 0 auto; }
+.alert-banner b { display: block; font-size: 13.5px; font-weight: 700; }
+.alert-banner i { display: block; font-style: normal; font-size: 11.5px; opacity: 0.92; margin-top: 2px; line-height: 1.35; }
+@keyframes pulse { 50% { background: rgba(185, 28, 28, 0.96); } }
+
+.hud-pill { white-space: nowrap; }
+
+
+@media (max-width: 560px) {
+  .bar { min-height: 56px; }
+  .t { font-size: 15px; }
+  .hud-pill { font-size: 9px; padding: 6px 9px; }
+  .verdict { font-size: 11px; padding: 7px 12px; }
+}
+
+.stage.bad { border-color: rgba(220, 38, 38, 0.75); }
