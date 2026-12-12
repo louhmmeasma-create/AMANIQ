@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 import { goNav, priorityOf, priorityRank, type HomeData } from "./homeData";
+import { kt, useKioskLang } from "./kioskText";
 
 /* ==========================================================================
    Menu sombre du haut.
@@ -119,10 +120,11 @@ function usePopover() {
 }
 
 function NavBar() {
+  useKioskLang();
   const items = useSidebarNav();
   if (!items.length) return null;
   return (
-    <nav className="amq-nav" aria-label="Navigation principale">
+    <nav className="amq-nav" aria-label={kt("Navigation principale")}>
       <ul>
         {items.map(({ key, label, Icon, active, el }) => (
           <li key={key}>
@@ -145,6 +147,7 @@ function NavBar() {
 }
 
 function Bell_({ data }: { data?: HomeData }) {
+  useKioskLang();
   const { open, setOpen, ref } = usePopover();
   const alerts = (data?.recent ?? [])
     .filter((r) => r.status !== "Traité")
@@ -158,17 +161,17 @@ function Bell_({ data }: { data?: HomeData }) {
         className="amq-icon-btn"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`Notifications, ${count} signalement${count > 1 ? "s" : ""} à traiter`}
+        aria-label={kt("Notifications, {n} signalement à traiter", { n: count })}
         onClick={() => setOpen((v) => !v)}
       >
         <Bell aria-hidden />
         {count > 0 && <b className="amq-badge">{count}</b>}
       </button>
       {open && (
-        <div className="amq-pop" role="region" aria-label="Notifications">
-          <strong>Alertes ouvertes</strong>
+        <div className="amq-pop" role="region" aria-label={kt("Notifications")}>
+          <strong>{kt("Alertes ouvertes")}</strong>
           {alerts.length === 0 ? (
-            <p className="amq-pop-empty">Aucune alerte ouverte. Tout est sous contrôle.</p>
+            <p className="amq-pop-empty">{kt("Aucune alerte ouverte. Tout est sous contrôle.")}</p>
           ) : (
             <ul>
               {alerts.map((r) => {
@@ -178,7 +181,7 @@ function Bell_({ data }: { data?: HomeData }) {
                     <i className={`amq-dot p-${p === "Critique" ? "crit" : p === "Élevé" ? "high" : p === "Moyen" ? "mid" : "low"}`} />
                     <span>
                       <b>{r.cat}</b>
-                      <small>{r.zone} · {r.at} · {p}</small>
+                      <small>{kt(r.zone)} · {r.at} · {kt(p)}</small>
                     </span>
                   </li>
                 );
@@ -186,7 +189,7 @@ function Bell_({ data }: { data?: HomeData }) {
             </ul>
           )}
           <button type="button" className="amq-pop-link" onClick={() => { setOpen(false); goNav("dash"); }}>
-            Ouvrir le pilotage HSE
+            {kt("Ouvrir le pilotage HSE")}
           </button>
         </div>
       )}
@@ -195,9 +198,10 @@ function Bell_({ data }: { data?: HomeData }) {
 }
 
 function Profile({ data }: { data?: HomeData }) {
+  useKioskLang();
   const { open, setOpen, ref } = usePopover();
-  const name = data?.worker?.name ?? "Responsable HSE";
-  const role = data?.worker ? data.worker.team || "Collaborateur" : "Pilotage sécurité";
+  const name = data?.worker?.name ?? kt("Responsable HSE");
+  const role = data?.worker ? data.worker.team || kt("Collaborateur") : kt("Pilotage sécurité");
   const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return (
     <div className="amq-pop-wrap" ref={ref}>
@@ -207,14 +211,14 @@ function Profile({ data }: { data?: HomeData }) {
         <ChevronDown aria-hidden className="amq-chev" />
       </button>
       {open && (
-        <div className="amq-pop amq-pop-right" role="region" aria-label="Profil">
+        <div className="amq-pop amq-pop-right" role="region" aria-label={kt("Profil")}>
           <strong>{name}</strong>
           <p className="amq-pop-empty">{role}</p>
           <button type="button" className="amq-pop-link" onClick={() => { setOpen(false); goNav("checkin"); }}>
-            Changer de collaborateur
+            {kt("Changer de collaborateur")}
           </button>
           <button type="button" className="amq-pop-link" onClick={() => { setOpen(false); document.getElementById("nav-demo")?.click(); }}>
-            Réglages démo
+            {kt("Réglages démo")}
           </button>
         </div>
       )}

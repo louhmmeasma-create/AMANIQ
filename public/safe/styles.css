@@ -1907,6 +1907,16 @@ html[dir="rtl"] .switch[aria-checked="true"] i { right: 24px; }
   .cam-bar { padding: 6px 10px; }
 }
 
+/* petits téléphones en paysage : le bouton « Valider » doit rester visible sans défilement */
+@media (max-height: 440px) and (orientation: landscape) {
+  .screen { padding: 6px 10px 8px; gap: 6px; }
+  .screen-head { min-height: 0; }
+  .cam-bar { padding: 6px 8px; gap: 4px; }
+  .cam-bar .cam-status { flex: 1 1 100%; font-size: 11px; line-height: 1.2; }
+  .cam-actions { flex-wrap: nowrap; width: 100%; gap: 5px; }
+  .cam-actions .btn { min-height: 30px; padding: 0 8px; font-size: 11px; flex: 1 1 auto; }
+}
+
 /* narrow phones: keep the top bar on one line */
 @media (max-width: 420px) {
   .yt-brand-text { display: none; }
@@ -2880,6 +2890,18 @@ html[data-theme="dark"] #demo { --ink: #E8F0FF; --mute: #9DB2D1; --line: #25436D
   }
   #app .yt-sidebar .yt-item { flex-direction: column; justify-content: center; gap: 4px; padding: 10px 2px; text-align: center; }
   #app .yt-sidebar .yt-lbl { font-size: 10px; line-height: 1.2; }
+  /* rail fermé sur mobile : icônes seules ; le texte apparaît à l'ouverture du menu */
+  #app:not(.yt-mobile-open) .yt-sidebar .yt-lbl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    opacity: 0;
+  }
   #app.yt-mobile-open .yt-sidebar { position: absolute; top: 0; bottom: 0; left: 0; width: 260px !important; padding: 12px !important; box-shadow: var(--e3); }
   #app.yt-mobile-open .yt-sidebar .yt-item { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 11px 12px; text-align: left; }
   #app.yt-mobile-open .yt-sidebar .yt-lbl { font-size: 13.5px; }

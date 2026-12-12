@@ -81,14 +81,14 @@ function Landing() {
     <main className="amaniq-landing bg-background text-foreground">
 
       {/* HEADER */}
-      <header className="absolute inset-x-0 top-0 z-20 mx-auto flex max-w-7xl items-center justify-between px-6 py-5 md:px-12">
+      <header className="absolute inset-x-0 top-0 z-20 mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-5 md:px-12">
         <a
           href="#accueil"
           aria-label={`${t("common.brand")}, ${t("nav.home")}`}
           className="flex items-center gap-2.5"
         >
-          <AmaniqLogo className="size-12" />
-          <span className="font-display text-xl font-bold">
+          <AmaniqLogo className="size-10 shrink-0 md:size-12" />
+          <span className="font-display text-lg font-bold md:text-xl">
             AMANIQ
           </span>
         </a>
