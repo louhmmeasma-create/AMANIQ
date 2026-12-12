@@ -249,6 +249,11 @@ html.drop-cursor, html.drop-cursor * { cursor: none !important; }
   .hero-copy > a { margin-top: 14px; }
 }
 
+/* Landscape: a slightly smaller interface shows more of the page. */
+@media (orientation: landscape) {
+  html { font-size: 15px; }
+}
+
 /* AMANIQ cinematic one-time bottle opening */
 .amaniq-intro-screen {
   position: fixed;

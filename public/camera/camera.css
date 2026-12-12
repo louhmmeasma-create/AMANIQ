@@ -176,3 +176,69 @@ body.cam video { display: block; }
   .stage { height: auto; aspect-ratio: 4/3; }
   .s { display: none; }
 }
+
+/* paysage : interface un peu plus compacte, plus d'informations visibles */
+@media (orientation: landscape) and (min-width: 981px) {
+  body { padding: 6px 16px 16px; }
+  .bar { min-height: 52px; padding: 4px 0; }
+  .icon-btn { width: 38px; height: 38px; }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .t { font-size: 15.5px; }
+  .s { font-size: 11px; }
+  .pill { font-size: 11.5px; padding: 6px 12px; }
+  .grid { gap: 13px; }
+  .left { gap: 8px; }
+  .stage { height: clamp(230px, 42vh, 400px); }
+  .hud { left: 11px; right: 11px; top: 10px; }
+  .hud-pill { font-size: 9.5px; padding: 5px 10px; }
+  .verdict { font-size: 11px; padding: 6px 13px; bottom: 11px; }
+  .controls { gap: 7px; }
+  .btn { min-height: 38px; font-size: 12.5px; padding: 0 15px; }
+  .foot { font-size: 10.5px; }
+  .panels { gap: 9px; }
+  .card { padding: 13px 15px; gap: 7px; border-radius: 18px; }
+  .card-head h2 { font-size: 13.5px; }
+  .big { font-size: 20px; }
+  .kv { font-size: 12px; padding: 5px 0; }
+  .note { font-size: 10.5px; }
+  .chipc { font-size: 9.5px; padding: 4px 9px; }
+  .slider { font-size: 11px; }
+  .log { max-height: 26vh; }
+  .log li { font-size: 11px; }
+  .link { font-size: 11px; }
+  .hb-label { font-size: 10px; padding: 2px 7px; }
+  .warn b { font-size: 12px; }
+  .warn span { font-size: 10.5px; }
+}
+
+/* téléphone en paysage : deux colonnes et une image courte */
+@media (orientation: landscape) and (max-width: 980px) {
+  body { padding: 5px 10px 10px; }
+  .bar { min-height: 44px; padding: 2px 0; }
+  .icon-btn { width: 34px; height: 34px; }
+  .icon-btn svg { width: 17px; height: 17px; }
+  .t { font-size: 13.5px; }
+  .pill { font-size: 10.5px; padding: 5px 10px; }
+  .grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
+  .left { gap: 6px; }
+  .stage { height: auto; aspect-ratio: 15 / 8; }
+  .hud { left: 8px; right: 8px; top: 7px; }
+  .hud-pill { font-size: 9px; padding: 4px 8px; }
+  .verdict { font-size: 10px; padding: 5px 11px; bottom: 8px; }
+  .controls { gap: 6px; }
+  .btn { min-height: 34px; font-size: 11.5px; padding: 0 12px; }
+  .foot { display: none; }
+  .panels { gap: 7px; max-height: calc(100vh - 54px); overflow-y: auto; }
+  .card { padding: 10px 12px; gap: 5px; border-radius: 14px; }
+  .card-head h2 { font-size: 12.5px; }
+  .big { font-size: 17px; }
+  .kv { font-size: 11.5px; padding: 4px 0; }
+  .note { font-size: 10.5px; }
+  .slider { font-size: 10px; }
+  .log { max-height: 26vh; }
+  .log li { font-size: 11px; }
+  .hb-label { font-size: 9px; padding: 1px 6px; }
+  .warn { padding: 9px 11px; border-radius: 13px; }
+  .warn b { font-size: 11.5px; }
+  .warn span { font-size: 10px; }
+}
