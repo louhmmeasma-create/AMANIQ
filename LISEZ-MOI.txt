@@ -1,0 +1,6 @@
+Copie le contenu de ce dossier dans ton projet (mêmes chemins, remplacer) :
+  src/    -> dans le dossier src de ton projet
+  public/ -> dans le dossier public de ton projet (logo, vidéo d’eau, photos)
+Ne supprime pas AmaniqHero.tsx. Aucune installation ni clé de licence. Puis : npm run dev
+
+Liens des réseaux : src/components/amaniq/ContactSection.tsx (à vérifier avant la présentation).

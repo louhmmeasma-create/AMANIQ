@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { AlertTriangle, ArrowRight, Camera, ChartNoAxesCombined, Check, ShieldCheck } from "lucide-react";
-import workerAsset from "@/assets/factory-worker.jpg.asset.json";
-import riskAsset from "@/assets/risk-inspection.jpg.asset.json";
-import hseAsset from "@/assets/hse-team.jpg.asset.json";
 import { Reveal } from "./Reveal";
 
 const solutions = [
-  { image: workerAsset.url, alt: "Ouvrier d’embouteillage équipé d’un casque et d’un gilet", icon: Camera, title: "Contrôle EPI", label: "L’équipement, avant l’entrée.", description: "À l’entrée de la zone, la borne contrôle le casque, le gilet et les chaussures de sécurité en moins de 30 secondes.", points: ["Casque de protection", "Gilet de sécurité", "Chaussures adaptées"], status: "Équipements de protection" },
-  { image: riskAsset.url, alt: "Technicien signalant un risque sur une tablette", icon: AlertTriangle, title: "Signalement des risques", label: "Un danger ne doit pas rester invisible.", description: "L’opérateur choisit le type de danger et sa gravité. Le signalement rejoint immédiatement le suivi HSE, sans papier.", points: ["Type de risque", "Niveau de gravité", "Zone concernée"], status: "Observation de la zone" },
-  { image: hseAsset.url, alt: "Équipe HSE autour d’un tableau de bord", icon: ChartNoAxesCombined, title: "Pilotage HSE", label: "Une vision claire de chaque zone.", description: "Le responsable HSE traite chaque signalement en moins de 48 h et suit les écarts par atelier.", points: ["Suivi des alertes", "Contrôles par zone", "Actions de prévention"], status: "Suivi de la prévention" },
+  { image: "/assets/epi-casque.jpg", alt: "Ouvrière ajustant son casque, avec lunettes et gilet", icon: Camera, title: "Contrôle EPI", label: "L’équipement, avant l’entrée.", description: "À l’entrée de la zone, la borne contrôle le casque, le gilet et les chaussures de sécurité en moins de 30 secondes.", points: ["Casque de protection", "Gilet de sécurité", "Chaussures adaptées"], position: "object-right", status: "Équipements de protection" },
+  { image: "/assets/epi-terrain.jpg", alt: "Technicien équipé observant sa zone de travail", icon: AlertTriangle, title: "Signalement des risques", label: "Un danger ne doit pas rester invisible.", description: "L’opérateur choisit le type de danger et sa gravité. Le signalement rejoint immédiatement le suivi HSE, sans papier.", points: ["Type de risque", "Niveau de gravité", "Zone concernée"], position: "object-center", status: "Observation de la zone" },
+  { image: "/assets/equipe-hse.jpg", alt: "Équipe consultant un dossier de suivi sur site", icon: ChartNoAxesCombined, title: "Pilotage HSE", label: "Une vision claire de chaque zone.", description: "Le responsable HSE vise un traitement de chaque signalement en moins de 48 h et suit les écarts par atelier.", points: ["Suivi des alertes", "Contrôles par zone", "Actions de prévention"], position: "object-center", status: "Suivi de la prévention" },
 ];
 
 export function SolutionShowcase() {
@@ -33,9 +30,9 @@ export function SolutionShowcase() {
           <div className="photo-frame relative aspect-[4/3] overflow-hidden rounded-2xl">
             {solutions.map((s, i) => (
               <img key={s.title} src={s.image} alt={s.alt} loading={i === 0 ? "eager" : "lazy"}
-                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${i === active ? "scale-100 opacity-100" : "scale-110 opacity-0"}`} />
+                className={`absolute inset-0 h-full w-full object-cover ${s.position} transition-all duration-700 ${i === active ? "scale-100 opacity-100" : "scale-110 opacity-0"}`} />
             ))}
-            <div className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-3 bg-linear-to-t from-background/90 to-transparent px-5 py-4">
+            <div className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-3 bg-linear-to-t from-background from-35% to-transparent px-5 pb-4 pt-12">
               <ShieldCheck className="size-5 shrink-0 text-primary" /><span className="text-sm font-medium">{selected.status}</span><span className="ml-auto text-xs tabular-nums">0{active + 1} / 03</span>
             </div>
           </div>

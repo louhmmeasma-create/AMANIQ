@@ -1,28 +1,41 @@
 import { Facebook, Instagram, Linkedin, MessageCircle } from "lucide-react";
-import { BendingMarquee } from "./BendingMarquee";
-import { Reveal } from "./Reveal";
+import { AmaniqLogo } from "./AmaniqLogo";
 
+/** Remplace ici par les vrais liens de vos comptes. */
 const socials = [
-  { label: "LinkedIn", handle: "linkedin.com/company/amaniq-hse", href: "https://www.linkedin.com/company/amaniq-hse", icon: Linkedin },
-  { label: "Facebook", handle: "AMANIQ Prévention", href: "https://www.facebook.com/amaniq.prevention", icon: Facebook },
-  { label: "Instagram", handle: "@amaniq.safety", href: "https://www.instagram.com/amaniq.safety", icon: Instagram },
-  { label: "WhatsApp", handle: "06 09 88 45 63", href: "https://wa.me/212609884563", icon: MessageCircle },
+  { lead: "Suivez-nous sur", name: "Instagram", href: "https://www.instagram.com/amaniq.safety", icon: Instagram },
+  { lead: "Écrivez-nous sur", name: "WhatsApp", href: "https://wa.me/212609884563", icon: MessageCircle },
+  { lead: "Retrouvez l’équipe sur", name: "LinkedIn", href: "https://www.linkedin.com/company/amaniq-hse", icon: Linkedin },
+  { lead: "Et aussi sur", name: "Facebook", href: "https://www.facebook.com/amaniq.prevention", icon: Facebook },
 ];
 
 export function ContactSection() {
   return (
-    <section id="contact" className="overflow-hidden py-20">
-      <BendingMarquee text="CONTACTEZ AMANIQ" />
-      <div className="mx-auto mt-6 grid max-w-6xl gap-4 px-6 sm:grid-cols-2 md:px-12 lg:grid-cols-4">
-        {socials.map((s, i) => (
-          <Reveal key={s.label} delay={i * 100}>
-            <a href={s.href} target="_blank" rel="noreferrer" className="social-card">
-              <span className="social-icon"><s.icon className="size-6" /></span>
-              <span className="min-w-0"><span className="block font-display font-semibold">{s.label}</span><span className="block truncate text-xs text-muted-foreground">{s.handle}</span></span>
-            </a>
-          </Reveal>
-        ))}
+    <section id="contact" className="border-t border-border pt-16 pb-8">
+      <div className="mx-auto flex max-w-6xl flex-col items-center px-6 text-center">
+        <AmaniqLogo className="size-16" />
+        <h2 className="mt-6 font-display text-2xl font-semibold">Contactez-nous</h2>
       </div>
+      <div className="ticker">
+        <div className="ticker-track">
+          {[0, 1].map((copy) => (
+            <ul key={copy} className="ticker-group" aria-hidden={copy === 1 || undefined}>
+              {[...socials, ...socials].map((s, i) => (
+                <li key={i}>
+                  <span className="text-muted-foreground">{s.lead}</span>
+                  <a href={s.href} target="_blank" rel="noreferrer" className="ticker-link" tabIndex={copy === 0 && i < socials.length ? 0 : -1}>
+                    <s.icon className="size-4" />{s.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-border px-6 pt-6 text-xs text-muted-foreground">
+        <span className="font-display font-semibold text-foreground">AMANIQ</span>
+        <span>Prototype de démonstration, données fictives.</span>
+      </footer>
     </section>
   );
 }
